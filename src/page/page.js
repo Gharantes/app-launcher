@@ -13,6 +13,19 @@ const h = (tag, props, ...children) => {
   return el;
 };
 
+// ------------------------------------------------------------ ribbon
+
+const tabs = document.querySelectorAll("nav button");
+for (const tab of tabs) {
+  tab.onclick = () => {
+    for (const t of tabs) {
+      t.ariaCurrent = t === tab ? "page" : null;
+      document.getElementById(t.dataset.page).hidden = t !== tab;
+    }
+    scrollTo(0, 0);
+  };
+}
+
 // ------------------------------------------------------------ apps
 
 const cards = new Map();
@@ -96,7 +109,7 @@ document.querySelector("#check").onclick = checkAll;
 
 // ------------------------------------------------------------ settings
 
-const form = document.querySelector("#settings");
+const form = document.querySelector("#settings form");
 let saved = {};
 let inputs = [];
 const collect = () => changesOf(saved, SECTIONS.map(({ fields }, i) => ({ fields, values: inputs[i].map((read) => read()) })));
@@ -177,8 +190,14 @@ form.onsubmit = async (ev) => {
 // ------------------------------------------------------------ start
 
 async function refresh() {
+  const appsError = document.querySelector("#apps-error");
   try {
     await refreshApps();
+    appsError.textContent = "";
+  } catch (e) {
+    appsError.textContent = e.message;
+  }
+  try {
     await refreshSettings();
   } catch (e) {
     if (!inputs.length) form.replaceChildren(result);

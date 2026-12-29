@@ -10,14 +10,17 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
-main { max-width: 760px; margin: 0 auto; padding: 24px 24px 0; }
+body { display: flex; margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+nav { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; background: var(--panel); border-right: 1px solid var(--line); }
+nav button { display: flex; padding: 8px; border-color: transparent; color: var(--muted); }
+nav button:hover, nav button[aria-current] { background: var(--bg); color: var(--text); }
+nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+main { flex: 1; min-width: 0; max-width: 760px; margin: 0 auto; padding: 24px 24px 0; }
 h1 { font-size: 20px; margin: 0; }
 h2 { font-size: 16px; margin: 0; }
 p { margin: 4px 0 0; }
 p:empty { display: none; }
 header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-main > h1 { margin: 28px 0 12px; }
 .card, details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
 .card { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px; }
 .card > div:first-child { flex: 1; min-width: 0; }
