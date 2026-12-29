@@ -1,0 +1,19 @@
+appId: com.app-launcher.desktop
+productName: App Launcher
+directories:
+  output: release
+  buildResources: icons
+files:
+  - src
+  - icons/icon.png
+  - package.json
+publish: null
+win:
+  target: nsis
+  artifactName: app-launcher-${version}-setup.${ext}
+nsis:
+  differentialPackage: false
+linux:
+  target: AppImage
+  category: Utility
+  artifactName: app-launcher-${version}.${ext}

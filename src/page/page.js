@@ -1,0 +1,192 @@
+import { changesOf, getAt, SECTIONS } from "./fields.js";
+
+/** Calls a command of backend.js; rejects with its error. */
+async function invoke(command, args) {
+  const reply = await window.backend.invoke(command, args);
+  if ("error" in reply) throw new Error(reply.error);
+  return reply.value;
+}
+
+const h = (tag, props, ...children) => {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...children.filter((c) => c != null && c !== false));
+  return el;
+};
+
+// ------------------------------------------------------------ apps
+
+const cards = new Map();
+const newer = (a, b) => a.localeCompare(b, "en", { numeric: true }) > 0;
+
+function card({ id, name, about }) {
+  const version = h("p", { className: "version" });
+  const message = h("p", { role: "status" });
+  const progress = h("progress", { max: 1, hidden: true, ariaLabel: `Downloading ${name}` });
+  const install = h("button", { hidden: true });
+  const open = h("button", { textContent: "Open", hidden: true });
+  const c = { id, busy: false, installed: null, latest: undefined, progress };
+
+  const say = (text, error = false) => {
+    message.textContent = text;
+    message.className = error ? "error" : "hint";
+  };
+  c.show = () => {
+    const { installed, latest } = c;
+    const update = installed && latest && (!installed.version || newer(latest, installed.version));
+    version.textContent = [
+      installed ? `Installed: ${installed.version ?? "open it once to see the version"}` : "Not installed",
+      latest && `Latest: ${latest}`,
+    ].filter(Boolean).join(" · ");
+    install.hidden = !latest || (installed && !update);
+    install.textContent = installed ? `Update to ${latest}` : "Install";
+    install.className = "primary";
+    open.hidden = !installed;
+    install.disabled = open.disabled = c.busy;
+  };
+  c.check = async () => {
+    if (c.busy) return;
+    say("Checking for updates…");
+    try {
+      c.latest = await invoke("latest", { id });
+      say(c.latest ? "" : "No release for this system yet");
+    } catch (e) {
+      say(`Couldn't check for updates: ${e.message}`, true);
+    }
+    c.show();
+  };
+  install.onclick = async () => {
+    c.busy = true;
+    c.show();
+    say("Downloading…");
+    progress.removeAttribute("value");
+    progress.hidden = false;
+    let error;
+    await invoke("install", { id }).catch((e) => (error = e));
+    progress.hidden = true;
+    c.busy = false;
+    await refreshApps();
+    if (error) say(error.message, true);
+    else say("Installed. If the app is open, restart it.");
+  };
+  open.onclick = () => invoke("open", { id }).then(() => say(""), (e) => say(`Couldn't open it: ${e.message}`, true));
+
+  c.el = h("section", { className: "card" }, h("div", {}, h("h2", { textContent: name }), h("p", { className: "hint", textContent: about }), version, progress, message), h("div", { className: "buttons" }, install, open));
+  return c;
+}
+
+window.backend.onProgress((id, value) => {
+  const { progress } = cards.get(id);
+  progress.value = value;
+});
+
+async function refreshApps() {
+  for (const app of await invoke("apps")) {
+    if (!cards.has(app.id)) {
+      cards.set(app.id, card(app));
+      document.querySelector("#apps").append(cards.get(app.id).el);
+    }
+    const c = cards.get(app.id);
+    c.installed = app.installed;
+    c.show();
+  }
+}
+
+const checkAll = () => Promise.all([...cards.values()].map((c) => c.check()));
+document.querySelector("#check").onclick = checkAll;
+
+// ------------------------------------------------------------ settings
+
+const form = document.querySelector("#settings");
+let saved = {};
+let inputs = [];
+const collect = () => changesOf(saved, SECTIONS.map(({ fields }, i) => ({ fields, values: inputs[i].map((read) => read()) })));
+
+/** A field's row, and what reads its value (undefined while it isn't set). */
+function field(f) {
+  const value = getAt(saved, f.path) ?? f.initial;
+  let input;
+  let read;
+  if (f.options) {
+    const options = { ...f.options };
+    // A value not in the list, like a full model id, is kept as its own option.
+    if (value !== undefined) options[value] ??= value;
+    input = h("select", {}, ...(value === undefined ? [h("option", { textContent: "Not set", value: "-unset" })] : []), ...Object.entries(options).map(([v, textContent]) => h("option", { value: v, textContent })));
+    input.value = value ?? "-unset";
+    read = () => (input.value === "-unset" ? undefined : input.value);
+  } else {
+    input = h("input", { type: f.secret ? "password" : "text", value: value ?? "", placeholder: f.placeholder ?? "", spellcheck: false, autocomplete: "off" });
+    read = () => input.value.trim();
+  }
+  const link = f.link && h("a", { href: f.link, target: "_blank", textContent: f.link.replace("https://", "") });
+  const row = h("div", { className: "field", hidden: !!f.hidden }, h("label", {}, h("span", { textContent: f.label }), input), f.hint && h("p", { className: "hint", textContent: f.hint }), link && h("p", { className: "hint" }, "Get it at ", link));
+  return { row, read };
+}
+
+const result = h("p", { role: "status" });
+const save = h("button", { className: "primary", textContent: "Save", type: "submit" });
+const updateSave = () => (save.disabled = !Object.keys(collect()).length);
+
+function showSettings() {
+  const opened = new Set([...form.querySelectorAll("details[open]")].map((d) => d.dataset.title));
+  const first = !inputs.length;
+  inputs = [];
+  let group;
+  const body = SECTIONS.flatMap((s) => {
+    const rows = s.fields.map(field);
+    inputs.push(rows.map((r) => r.read));
+    const el = h("details", { open: first ? !!s.open : opened.has(s.title) }, h("summary", { textContent: s.title }), s.hint && h("p", { className: "hint", textContent: s.hint }), ...rows.map((r) => r.row));
+    el.dataset.title = s.title;
+    const heading = s.group !== group && s.group && h("h2", { textContent: s.group });
+    group = s.group;
+    return heading ? [heading, el] : [el];
+  });
+  form.replaceChildren(...body, h("footer", {}, result, save));
+  updateSave();
+}
+
+function sayResult(text, error = false) {
+  result.textContent = text;
+  result.className = error ? "error" : "hint";
+}
+
+/** Shows the file's settings, unless there are edits to save. */
+async function refreshSettings() {
+  if (inputs.length && Object.keys(collect()).length) return;
+  const now = await invoke("settings");
+  if (inputs.length && JSON.stringify(now) === JSON.stringify(saved)) return;
+  saved = now;
+  showSettings();
+}
+
+form.oninput = () => {
+  sayResult("");
+  updateSave();
+};
+form.onsubmit = async (ev) => {
+  ev.preventDefault();
+  try {
+    await invoke("save_settings", { changes: collect() });
+    saved = await invoke("settings");
+    showSettings();
+    sayResult("Saved. Restart open apps to use the changes.");
+  } catch (e) {
+    sayResult(e.message, true);
+  }
+};
+
+// ------------------------------------------------------------ start
+
+async function refresh() {
+  try {
+    await refreshApps();
+    await refreshSettings();
+  } catch (e) {
+    if (!inputs.length) form.replaceChildren(result);
+    sayResult(e.message, true);
+  }
+}
+
+// The apps may have changed the settings or updated themselves meanwhile.
+window.addEventListener("focus", refresh);
+await refresh();
+checkAll();

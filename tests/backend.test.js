@@ -1,0 +1,84 @@
+// Checks of installing apps and of the shared settings. Run with `npm test`.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { backend, parseUpdate } from "../src/backend.js";
+import { changesOf, SECTIONS } from "../src/page/fields.js";
+
+function tempDir(t) {
+  const dir = mkdtempSync(join(tmpdir(), "app-launcher-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  return dir;
+}
+
+test("update files are read, with relative and full addresses", () => {
+  const url = "https://github.com/a/b/releases/latest/download/latest.yml";
+  const text = (path) => `version: 1.2.3\nfiles:\n  - url: x.exe\n    sha512: other\npath: ${path}\nsha512: abc+/==\nreleaseDate: '2026-01-01'\n`;
+  assert.deepEqual(parseUpdate(text("x.exe"), url), { version: "1.2.3", url: "https://github.com/a/b/releases/latest/download/x.exe", sha512: "abc+/==" });
+  assert.equal(parseUpdate(text("https://e.com/x.exe"), url).url, "https://e.com/x.exe");
+  assert.throws(() => parseUpdate("Not found", url), /can't be read/);
+});
+
+test("an app is installed, updated in place, and kept when a download is damaged", { skip: process.platform === "win32" && "runs a real installer there" }, async (t) => {
+  const dir = tempDir(t);
+  let version = "1.0.0";
+  let hash;
+  const server = createServer((req, res) => {
+    if (!req.url.startsWith("/Gharantes/habit-rpg/releases/latest/download/")) return res.writeHead(404).end();
+    if (req.url.endsWith(".yml")) return res.end(`version: ${version}\npath: app.AppImage\nsha512: ${hash ?? createHash("sha512").update(version).digest("base64")}\n`);
+    res.end(version);
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => server.close());
+  const b = backend({ dir, github: `http://127.0.0.1:${server.address().port}` });
+  const app = () => b.apps().find((a) => a.id === "habit-rpg").installed;
+
+  assert.equal(await b.latest({ id: "obsidian-clone" }), null);
+  await assert.rejects(b.install({ id: "obsidian-clone" }), /no release/);
+  assert.equal(app(), null);
+  await b.install({ id: "habit-rpg" });
+  const { path } = app();
+  assert.equal(app().version, "1.0.0");
+  assert.ok(statSync(path).mode & 0o100);
+
+  version = "1.1.0";
+  hash = "wrong";
+  await assert.rejects(b.install({ id: "habit-rpg" }), /damaged/);
+  assert.equal(readFileSync(path, "utf8"), "1.0.0");
+  hash = undefined;
+  await b.install({ id: "habit-rpg" });
+  assert.deepEqual([readFileSync(path, "utf8"), app().version], ["1.1.0", "1.1.0"]);
+  assert.deepEqual(readdirSync(join(dir, "apps")), ["habit-rpg.AppImage"]);
+
+  rmSync(path);
+  assert.equal(app(), null);
+  await assert.rejects(b.open({ id: "habit-rpg" }), /not installed/);
+});
+
+test("saving keeps what others wrote, and a damaged file is left alone", (t) => {
+  const dir = tempDir(t);
+  const file = join(dir, "shared.json");
+  const b = backend({ dir });
+  assert.deepEqual(b.settings(), {});
+  writeFileSync(file, '{"claude":{"key":"k"},"other":1}');
+  b.save_settings({ changes: { claude: { via: "api" } } });
+  assert.deepEqual(b.settings(), { claude: { key: "k", via: "api" }, other: 1 });
+  writeFileSync(file, "{broken");
+  assert.throws(() => b.save_settings({ changes: {} }), /damaged/);
+  assert.equal(readFileSync(file, "utf8"), "{broken");
+});
+
+test("only edited settings are saved, with the whole provider", () => {
+  const section = (title) => SECTIONS.find((s) => s.title === title);
+  const edit = (saved, title, values) => changesOf(saved, [{ fields: section(title).fields, values }]);
+  const [url, , model] = section("Groq").fields.map((f) => f.initial);
+  assert.deepEqual(edit({}, "Groq", [url, "", model]), {});
+  assert.deepEqual(edit({}, "Groq", [url, "key", model]), { apis: { groq: { baseUrl: url, apiKey: "key", model } } });
+  assert.deepEqual(edit({ cloudflare: { accountId: "a", apiToken: "t" } }, "Cloudflare", ["a", ""]), { cloudflare: { apiToken: "" } });
+  assert.deepEqual(edit({}, "Claude", [undefined, "", "", undefined, undefined]), {});
+  assert.deepEqual(edit({}, "Claude", ["code", "", "", "", undefined]), { claude: { via: "code" } });
+});

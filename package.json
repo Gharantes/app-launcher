@@ -1,0 +1,17 @@
+{
+  "name": "app-launcher",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Installs, updates and configures Obsidian Clone and Habit RPG",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "dev": "electron .",
+    "test": "node --test \"tests/*.test.js\"",
+    "build": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

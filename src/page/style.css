@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f5f7, #1b1d22);
+  --panel: light-dark(#fff, #25282f);
+  --line: light-dark(#d5d8de, #3a3e48);
+  --text: light-dark(#1d2026, #e6e8ec);
+  --muted: light-dark(#5c6370, #a0a6b2);
+  --accent: light-dark(#2f5fd0, #4d7ae6);
+  --error: light-dark(#b3261e, #ff8a80);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 24px 0; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 16px; margin: 0; }
+p { margin: 4px 0 0; }
+p:empty { display: none; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+main > h1 { margin: 28px 0 12px; }
+.card, details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+.card { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px; }
+.card > div:first-child { flex: 1; min-width: 0; }
+.buttons { display: flex; gap: 8px; }
+progress { width: 100%; margin-top: 8px; accent-color: var(--accent); }
+.hint { color: var(--muted); font-size: 13px; }
+.error { color: var(--error); overflow-wrap: anywhere; }
+form > h2 { margin: 20px 0 8px; }
+summary { padding: 10px 16px; cursor: pointer; font-weight: 600; }
+details > :not(summary) { margin: 0 16px 12px; }
+label { display: grid; grid-template-columns: 220px 1fr; align-items: center; gap: 12px; }
+.field .hint { margin-left: 232px; }
+input, select, button { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-width: 0; }
+button { cursor: pointer; background: var(--panel); white-space: nowrap; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: 0.5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+a { color: var(--accent); }
+footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 12px 0; background: var(--bg); }
+footer p { margin: 0; }
+@media (max-width: 640px) {
+  label { grid-template-columns: 1fr; gap: 4px; }
+  .field .hint { margin-left: 0; }
+}
