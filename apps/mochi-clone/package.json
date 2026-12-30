@@ -45,9 +45,8 @@
       "target": "nsis"
     },
     "publish": {
-      "provider": "github",
-      "owner": "Gharantes",
-      "repo": "mochi-clone"
+      "provider": "generic",
+      "url": "https://github.com/Gharantes/app-launcher/releases/download/mochi-clone-latest"
     }
   }
 }

@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { toDay } from '../core/schedule.ts'
 import type { Db, Kind, Kinds, Ref } from '../core/types.ts'
 import { parseMochi, writeMochi } from './mochi.ts'
+import { shareInstalled } from './shared.ts'
 import { downloadUpdate, installUpdate } from './update.ts'
 
 const KINDS: Kind[] = ['deck', 'card', 'template']
@@ -154,6 +155,10 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (app.isPackaged) {
+    shareInstalled(join(app.getPath('appData'), 'app-launcher', 'shared.json'),
+      { version: app.getVersion(), path: process.env.APPIMAGE || app.getPath('exe') })
+  }
   const db = openDatabase()
   protocol.handle('media', (request) => {
     const name = decodeURIComponent(new URL(request.url).pathname.slice(1))

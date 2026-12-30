@@ -13,6 +13,7 @@ const run = promisify(execFile);
 export const APPS = [
   { id: "obsidian-clone", name: "Obsidian Clone", about: "Markdown notes and books" },
   { id: "habit-rpg", name: "Habit RPG", about: "Habit tracker and to-do list with RPG progression" },
+  { id: "mochi-clone", name: "Mochi Clone", about: "Flashcards with spaced repetition" },
 ];
 
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);

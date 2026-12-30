@@ -10,6 +10,8 @@ type Platforms = 'both' | 'linux' | 'windows'
 interface Progress { value: number; rows: Row[]; note?: string }
 
 const REPO = 'repos/{owner}/{repo}'
+// The repository has other apps' releases too.
+const TAG = 'mochi-clone-v'
 // Git must fail instead of waiting for a password in the hidden terminal.
 process.env.GIT_TERMINAL_PROMPT = '0'
 
@@ -33,10 +35,11 @@ async function getStatus() {
   const [behind, ahead] = (await run('git', 'rev-list', '--left-right', '--count', 'origin/main...HEAD')).split('\t').map(Number)
 
   const previous = new Map<string, { date: string | null; platforms: string[] }>()
-  for (const line of tags.split('\n')) previous.set(line.split('refs/tags/v')[1] ?? '', { date: null, platforms: [] })
+  for (const line of tags.split('\n')) previous.set(line.split(`refs/tags/${TAG}`)[1] ?? '', { date: null, platforms: [] })
   for (const r of releases) {
+    if (!r.tag_name.startsWith(TAG)) continue
     const has = (ending: string) => r.assets.some((a: { name: string }) => a.name.endsWith(ending))
-    previous.set(r.tag_name.replace(/^v/, ''), {
+    previous.set(r.tag_name.slice(TAG.length), {
       date: r.published_at,
       platforms: [has('.AppImage') && 'Linux', has('.exe') && 'Windows'].filter(Boolean)
     })
@@ -57,7 +60,7 @@ async function getStatus() {
 async function commitVersion(version: string) {
   try {
     await promisify(exec)(`npm version ${version} --no-git-tag-version --allow-same-version`)
-    if (await run('git', 'status', '--porcelain')) await run('git', 'commit', '-am', `Release ${version}`)
+    if (await run('git', 'status', '--porcelain')) await run('git', 'commit', '-am', `Mochi Clone ${version}`)
   } catch (e) {
     await run('git', 'checkout', 'HEAD', '--', 'package.json', 'package-lock.json')
     throw e
@@ -67,7 +70,7 @@ async function commitVersion(version: string) {
 async function startBuild(platforms: Platforms): Promise<{ workflow_run_id: number; html_url: string }> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await github('-X', 'POST', `${REPO}/actions/workflows/release.yml/dispatches`,
+      return await github('-X', 'POST', `${REPO}/actions/workflows/release-mochi-clone.yml/dispatches`,
         '-f', 'ref=main', '-f', `inputs[platforms]=${platforms}`, '-F', 'return_run_details=true')
     } catch (e) {
       // GitHub takes a few seconds to notice a workflow file that was just pushed.
@@ -112,7 +115,7 @@ async function release(version: string, platforms: Platforms, send: (progress: P
       jobs = (await github(`${REPO}/actions/runs/${started.workflow_run_id}/jobs`)).jobs
       report(0.05, sent, jobs)
       if (status === 'completed') {
-        if (conclusion === 'success') return { url: started.html_url.replace(/\/actions\/.*/, `/releases/tag/v${version}`) }
+        if (conclusion === 'success') return { url: started.html_url.replace(/\/actions\/.*/, `/releases/tag/${TAG}${version}`) }
         return { url: started.html_url, error: `The build did not finish (${conclusion}). ${version} was not released, so you can use it again.` }
       }
     } catch (e) {

@@ -4,6 +4,7 @@ Installs, updates, opens and configures my desktop apps from one place, on Windo
 
 - [Obsidian Clone](../obsidian-clone)
 - [Habit RPG](../habit-rpg)
+- [Mochi Clone](../mochi-clone)
 
 Download it from the [latest release](https://github.com/Gharantes/app-launcher/releases/latest): the `.exe` for Windows or the `.AppImage` for Linux.
 
@@ -37,7 +38,8 @@ They are in `shared.json`, in `%APPDATA%\app-launcher` (`~/.config/app-launcher`
   "cloudflare": { "accountId": "", "apiToken": "" },
   "apps": {
     "obsidian-clone": { "installed": { "version": "", "path": "" }, "claudeModel": "" /* … */ },
-    "habit-rpg": { "installed": { "version": "", "path": "" }, "claudeModel": "" /* … */ }
+    "habit-rpg": { "installed": { "version": "", "path": "" }, "claudeModel": "" /* … */ },
+    "mochi-clone": { "installed": { "version": "", "path": "" } }
   }
 }
 ```
