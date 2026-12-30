@@ -33,11 +33,11 @@ npm test          # game-rule and save checks
 
 The save file is `%APPDATA%\com.local.habitrpg\save.json`. The previous version is kept as `save.bak.json` alongside it. Saves from older versions are migrated automatically.
 
-With [app-launcher](https://github.com/Gharantes/app-launcher) on the computer, the Claude access is shared with its other apps: changing it here changes it there too. A change made in the launcher shows up the next time this app starts.
+With [app-launcher](../launcher) on the computer, the Claude access is shared with its other apps: changing it here changes it there too. A change made in the launcher shows up the next time this app starts.
 
 ## Sync
 
-Settings → Sync keeps the game the same on all your computers, through the small service in [obsidian-clone's sync-server](https://github.com/Gharantes/obsidian-clone/tree/main/sync-server), on your own Cloudflare account. With app-launcher on the computer, both apps use one address and key.
+Settings → Sync keeps the game the same on all your computers, through the small service in [sync-server](../../sync-server), on your own Cloudflare account. With app-launcher on the computer, both apps use one address and key.
 
 - It syncs when the app starts or gets the focus, a few seconds after a change, every 5 minutes, and as you quit: the app may keep running for up to 20 seconds without a window.
 - Playing on two computers before they sync loses nothing: what you did on each is put in order and played again (`src/sync/merge.ts`). A daily done on both counts once; clicks on a no-limit one all count. What the combined game can't afford is not bought, and a quest continued on both keeps the steps that were taken first.
@@ -46,7 +46,7 @@ Settings → Sync keeps the game the same on all your computers, through the sma
 ## Release
 
 1. Raise `version` in `package.json` (`npm version 0.2.0 --no-git-tag-version`), commit and push `main`.
-2. Run `gh workflow run release.yml`, or press *Run workflow* on GitHub → Actions → Release.
+2. Run `gh workflow run release-habit-rpg.yml`, or press *Run workflow* on GitHub → Actions → Release habit-rpg.
 
 GitHub runs the checks, builds the Windows and Linux installers and publishes them as a release. app-launcher finds it from there.
 

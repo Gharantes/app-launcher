@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { promisify } from 'node:util'
-import { compareVersions, isVersion, REPO, summarize, versionProblem, type Job, type Row } from './release.ts'
+import { compareVersions, isVersion, REPO, summarize, TAG, versionProblem, type Job, type Row } from './release.ts'
 
 const PLATFORMS: Record<string, string[]> = { both: ['linux', 'windows'], linux: ['linux'], windows: ['windows'] }
 const VERSION_FILES = ['package.json', 'package-lock.json']
@@ -49,10 +49,11 @@ async function getStatus() {
     .map(Number)
 
   const previous = new Map<string, { date: string | null; platforms: string[] }>()
-  for (const line of tags.split('\n')) previous.set(line.split('refs/tags/v')[1] ?? '', { date: null, platforms: [] })
+  for (const line of tags.split('\n')) previous.set(line.split(`refs/tags/${TAG}`)[1] ?? '', { date: null, platforms: [] })
   for (const r of releases) {
+    if (!r.tag_name.startsWith(TAG)) continue
     const has = (ending: string) => r.assets.some((a: { name: string }) => a.name.endsWith(ending))
-    previous.set(r.tag_name.replace(/^v/, ''), {
+    previous.set(r.tag_name.slice(TAG.length), {
       date: r.published_at,
       platforms: [has('.AppImage') && 'Linux', has('.exe') && 'Windows'].filter((p) => p !== false),
     })
@@ -77,7 +78,7 @@ async function commitVersion(version: string) {
   try {
     await promisify(exec)(`npm version ${version} --no-git-tag-version --allow-same-version`)
     if (await run('git', 'status', '--porcelain')) {
-      await run('git', 'commit', '-m', `Version ${version}`, '--', ...VERSION_FILES)
+      await run('git', 'commit', '-m', `Obsidian Clone ${version}`, '--', ...VERSION_FILES)
     }
   } catch (e) {
     await run('git', 'checkout', 'HEAD', '--', ...VERSION_FILES)
@@ -89,7 +90,7 @@ async function startBuild(platforms: string): Promise<{ workflow_run_id: number;
   for (let attempt = 1; ; attempt++) {
     try {
       return await github(
-        '-X', 'POST', `${API}/actions/workflows/release.yml/dispatches`,
+        '-X', 'POST', `${API}/actions/workflows/release-obsidian-clone.yml/dispatches`,
         '-f', 'ref=main', '-f', `inputs[platforms]=${platforms}`, '-F', 'return_run_details=true',
       )
     } catch (e) {
@@ -145,7 +146,7 @@ async function release(version: string, platforms: string) {
       jobs = (await github(`${API}/actions/runs/${started.workflow_run_id}/jobs`)).jobs
       report(0.05, sent, jobs)
       if (status === 'completed') {
-        if (conclusion === 'success') return { url: `https://github.com/${REPO}/releases/tag/v${version}` }
+        if (conclusion === 'success') return { url: `https://github.com/${REPO}/releases/tag/${TAG}${version}` }
         return {
           url: started.html_url,
           error: `The build did not finish (${conclusion}). ${version} was not released, so you can use it again.`,

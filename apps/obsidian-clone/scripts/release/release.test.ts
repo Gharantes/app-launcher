@@ -54,7 +54,7 @@ path: ${file}
 sha512: abc/url==
 releaseDate: '2026-01-01T00:00:00.000Z'
 `
-const url = (file: string) => `https://github.com/Gharantes/obsidian-clone/releases/download/v0.1.0/${file}`
+const url = (file: string) => `https://github.com/Gharantes/app-launcher/releases/download/obsidian-clone-v0.1.0/${file}`
 const WINDOWS = { 'latest.yml': yml('app-setup.exe') }
 const LINUX = { 'latest-linux.yml': yml('app.AppImage') }
 

@@ -11,7 +11,7 @@ files:
 # electron-builder writes the update files (latest*.yml) that app-launcher reads.
 publish:
   provider: generic
-  url: https://github.com/Gharantes/habit-rpg/releases/latest/download
+  url: https://github.com/Gharantes/app-launcher/releases/download/habit-rpg-latest
 win:
   target: nsis
   artifactName: habit-rpg-${version}-setup.${ext}

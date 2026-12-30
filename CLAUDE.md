@@ -1,0 +1,28 @@
+# My desktop apps
+
+Each folder is its own npm project, with its own lockfile: run `npm` commands inside it. There are no npm workspaces.
+
+- `apps/launcher`: installs, updates and configures the other two
+- `apps/obsidian-clone`: Markdown notes and books, on the desktop and Android
+- `apps/habit-rpg`: habit tracker with RPG progression
+- `sync-server`: the Cloudflare Worker both apps sync through
+
+## What the projects share
+
+When you change one of these, change every side in the same commit:
+
+- **`shared.json`**: its format and rules are in `apps/launcher/README.md`. Used by `apps/launcher/src/backend.js` and `src/page/fields.js`, `apps/obsidian-clone/src/main/shared.ts`, and `apps/habit-rpg/electron/shared.js` and `src/ai/shared.ts`.
+- **AI providers and models**: `apps/launcher/src/page/fields.js` repeats those in `apps/obsidian-clone/src/renderer/settings.ts`.
+- **The sync service**: `sync-server/worker.js`, used by `apps/obsidian-clone/src/main/syncRemote.ts` and `apps/habit-rpg/electron/sync.js`.
+- **Releases**: see `README.md`. The launcher and Obsidian Clone's updater read the `<app>-latest` releases.
+
+The ids `obsidian-clone` and `habit-rpg` name data folders, sync paths and installs, so don't rename them.
+
+## Commit after every change
+
+When you finish making changes and are about to stop, commit them before ending your turn.
+
+- Commit only the changes you made in that turn. Leave out uncommitted work that was already in the tree when you started, and stage only your own hunks when a file holds both.
+- Commit on the current branch, with a short message that says what changed.
+- Don't commit files that likely contain secrets.
+- Don't push unless asked.

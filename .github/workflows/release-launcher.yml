@@ -1,12 +1,16 @@
-name: Release
+name: Release app-launcher
 
-# Releases the version in package.json; see README.md.
+# Releases the version in package.json; see apps/launcher/README.md.
 on: workflow_dispatch
 
 permissions:
   contents: read
 
-concurrency: release
+concurrency: release-app-launcher
+
+defaults:
+  run:
+    working-directory: apps/launcher
 
 jobs:
   build:
@@ -24,6 +28,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: apps/launcher/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -39,8 +44,8 @@ jobs:
         with:
           name: ${{ matrix.os }}
           path: |
-            release/*.AppImage
-            release/*.exe
+            apps/launcher/release/*.AppImage
+            apps/launcher/release/*.exe
           if-no-files-found: error
 
   publish:
@@ -58,11 +63,11 @@ jobs:
       - name: Download the installers
         uses: actions/download-artifact@v8
         with:
-          path: installers
+          path: apps/launcher/installers
           merge-multiple: true
 
       # Fails when this version was already released.
       - name: Publish the release
         run: |
           version=$(node -p "require('./package.json').version")
-          gh release create "v$version" installers/* --target "$GITHUB_SHA" --title "app-launcher v$version" --notes ""
+          gh release create "app-launcher-v$version" installers/* --target "$GITHUB_SHA" --latest --title "app-launcher v$version" --notes ""

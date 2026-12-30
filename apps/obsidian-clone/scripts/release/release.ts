@@ -1,4 +1,6 @@
-export const REPO = 'Gharantes/obsidian-clone'
+export const REPO = 'Gharantes/app-launcher'
+// The repository has other apps' releases too.
+export const TAG = 'obsidian-clone-v'
 
 export interface Job {
   name: string
@@ -70,7 +72,7 @@ export function updateFiles(version: string, built: Record<string, string>, prev
   if (!UPDATE_FILES.some((name) => built[name])) throw new Error('No update files (latest*.yml) were built.')
   const files: Record<string, string> = {}
   for (const name of UPDATE_FILES) {
-    const text = built[name]?.replace(/^([\s-]*(?:url|path): )(\S+)$/gm, `$1https://github.com/${REPO}/releases/download/v${version}/$2`) ?? previous[name]
+    const text = built[name]?.replace(/^([\s-]*(?:url|path): )(\S+)$/gm, `$1https://github.com/${REPO}/releases/download/${TAG}${version}/$2`) ?? previous[name]
     if (text) files[name] = text
   }
   return files

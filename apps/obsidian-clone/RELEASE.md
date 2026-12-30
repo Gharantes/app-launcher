@@ -12,18 +12,19 @@ higher than every released one.
 
 ## What it does
 
-1. Sets the version in `package.json` and `package-lock.json`. Commits it as `Version x.y.z` and pushes `main`.
-2. Starts the [release.yml](.github/workflows/release.yml) workflow, which runs the typecheck and tests and builds the
+1. Sets the version in `package.json` and `package-lock.json`. Commits it as `Obsidian Clone x.y.z` and pushes `main`.
+2. Starts the [release-obsidian-clone.yml](../../.github/workflows/release-obsidian-clone.yml) workflow, which runs the typecheck and tests and builds the
    installers: an `.AppImage` for Linux and an `.exe` for Windows.
-3. If everything passed, the workflow creates the `vx.y.z` tag and the GitHub release.
+3. If everything passed, the workflow creates the `obsidian-clone-vx.y.z` tag and its GitHub release, then
+   updates the files in the `obsidian-clone-latest` release.
 
 To test the update, open an older installed version and click **Settings → About → Check for updates**.
 
 ## Update files
 
 Each release has one update file per system, `latest-linux.yml` and `latest.yml` (Windows). The app reads the one for
-its system from the latest release, and checks the installer it downloads against the hash in it. A release for only one
-system copies the other system's file from the release before it, so never delete these files from the latest release.
+its system from the `obsidian-clone-latest` release, and checks the installer it downloads against the hash in it. A release for only one
+system copies the other system's file from the release before it, so never delete `obsidian-clone-latest`.
 
 ## Coming from 0.0.10 or older
 
@@ -33,7 +34,7 @@ once: quit the app, uninstall it, then install the new version from the release 
 
 ## Prerequisites (once)
 
-- The repository must stay public: the app downloads its update file from the latest release without logging in.
+- The repository must stay public: the app downloads its update file without logging in.
 - `git` and the GitHub CLI (`gh`) installed, with `gh` logged in (`gh auth login`).
 
 The installers aren't signed, so Windows may warn about an unknown publisher the first time.
@@ -41,7 +42,7 @@ The installers aren't signed, so Windows may warn about an unknown publisher the
 ## If something goes wrong
 
 - **The build failed**: no tag or release was created. Fix it on `main` and release the same version again.
-- **The app doesn't find the update**: check that the latest release has the update file for that system and that it
+- **The app doesn't find the update**: check that the `obsidian-clone-latest` release has the update file for that system and that it
   shows the new version.
 
 ## Local build (without publishing)

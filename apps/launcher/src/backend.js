@@ -11,8 +11,8 @@ const WIN = process.platform === "win32";
 const run = promisify(execFile);
 
 export const APPS = [
-  { id: "obsidian-clone", name: "Obsidian Clone", about: "Markdown notes and books", repo: "Gharantes/obsidian-clone" },
-  { id: "habit-rpg", name: "Habit RPG", about: "Habit tracker and to-do list with RPG progression", repo: "Gharantes/habit-rpg" },
+  { id: "obsidian-clone", name: "Obsidian Clone", about: "Markdown notes and books" },
+  { id: "habit-rpg", name: "Habit RPG", about: "Habit tracker and to-do list with RPG progression" },
 ];
 
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -71,8 +71,8 @@ export function backend({ dir, programs, github = "https://github.com", onProgre
   }
 
   /** The newest release for this system, or null when there is none. */
-  async function latest({ repo }) {
-    const url = `${github}/${repo}/releases/latest/download/${WIN ? "latest.yml" : "latest-linux.yml"}`;
+  async function latest({ id }) {
+    const url = `${github}/Gharantes/app-launcher/releases/download/${id}-latest/${WIN ? "latest.yml" : "latest-linux.yml"}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`);

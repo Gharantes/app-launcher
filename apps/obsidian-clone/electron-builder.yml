@@ -11,7 +11,7 @@ files:
 # Read by the app's updater; see RELEASE.md.
 publish:
   provider: generic
-  url: https://github.com/Gharantes/obsidian-clone/releases/latest/download
+  url: https://github.com/Gharantes/app-launcher/releases/download/obsidian-clone-latest
 win:
   target: nsis
   artifactName: obsidian-clone-${version}-setup.${ext}

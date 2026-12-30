@@ -1,0 +1,17 @@
+# My desktop apps
+
+- [App Launcher](apps/launcher): installs, updates and configures the others
+- [Obsidian Clone](apps/obsidian-clone): Markdown notes and books
+- [Habit RPG](apps/habit-rpg): habit tracker and to-do list with RPG progression
+- [Sync service](sync-server): keeps both apps the same on all your computers
+
+Each is its own npm project: run `npm install` and the commands in its README inside its folder.
+
+## Releases
+
+Each app has its own version, its own workflow in [.github/workflows](.github/workflows) and its own tags:
+
+- `<app>-v1.2.3` holds the installers of a version.
+- `<app>-latest` holds only the update files (`latest.yml`, `latest-linux.yml`), which point at the newest version's installers. The launcher and Obsidian Clone's updater read them, so never delete it. The launcher itself has none.
+
+GitHub's own "Latest" release is always the launcher's.

@@ -1,4 +1,4 @@
-name: Release
+name: Release obsidian-clone
 
 # Started by `npm run release`.
 on:
@@ -12,7 +12,11 @@ on:
 permissions:
   contents: read
 
-concurrency: release
+concurrency: release-obsidian-clone
+
+defaults:
+  run:
+    working-directory: apps/obsidian-clone
 
 jobs:
   checks:
@@ -27,6 +31,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: apps/obsidian-clone/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -52,6 +57,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: apps/obsidian-clone/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -64,9 +70,9 @@ jobs:
         with:
           name: ${{ matrix.os }}
           path: |
-            release/*.AppImage
-            release/*.exe
-            release/latest*.yml
+            apps/obsidian-clone/release/*.AppImage
+            apps/obsidian-clone/release/*.exe
+            apps/obsidian-clone/release/latest*.yml
           if-no-files-found: error
 
   publish:
@@ -89,15 +95,15 @@ jobs:
       - name: Download the installers
         uses: actions/download-artifact@v8
         with:
-          path: installers
+          path: apps/obsidian-clone/installers
           merge-multiple: true
 
       - name: Get the previous update files
         run: |
           mkdir previous
           # The first release with these files has none before it.
-          if gh release view --json assets --jq '.assets[].name' > assets && grep -q '^latest.*\.yml$' assets; then
-            gh release download --pattern 'latest*.yml' --dir previous
+          if gh release view obsidian-clone-latest --json assets --jq '.assets[].name' > assets && grep -q '^latest.*\.yml$' assets; then
+            gh release download obsidian-clone-latest --pattern 'latest*.yml' --dir previous
           fi
 
       - name: Write the update files
@@ -107,4 +113,11 @@ jobs:
       - name: Publish the release
         run: |
           version=$(node -p "require('./package.json').version")
-          gh release create "v$version" installers/* --target "$GITHUB_SHA" --title "obsidian-clone v$version" --notes ""
+          gh release create "obsidian-clone-v$version" installers/* --target "$GITHUB_SHA" --latest=false --title "obsidian-clone v$version" --notes ""
+
+      # Last, so that apps never see an update whose installers are missing.
+      - name: Point the update files at this release
+        run: |
+          gh release view obsidian-clone-latest > /dev/null 2>&1 ||
+            gh release create obsidian-clone-latest --target "$GITHUB_SHA" --latest=false --title "obsidian-clone update files" --notes "Read by the apps to find updates. Don't delete."
+          gh release upload obsidian-clone-latest installers/latest*.yml --clobber

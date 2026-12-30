@@ -1,4 +1,4 @@
-// The sync service (obsidian-clone's sync-server) as this app uses it: the save is one document, and
+// The sync service (sync-server, at the top of the repository) as this app uses it: the save is one document, and
 // each picture is another. An empty picture is one that was deleted.
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";

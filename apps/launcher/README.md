@@ -2,8 +2,8 @@
 
 Installs, updates, opens and configures my desktop apps from one place, on Windows and Linux:
 
-- [Obsidian Clone](https://github.com/Gharantes/obsidian-clone)
-- [Habit RPG](https://github.com/Gharantes/habit-rpg)
+- [Obsidian Clone](../obsidian-clone)
+- [Habit RPG](../habit-rpg)
 
 Download it from the [latest release](https://github.com/Gharantes/app-launcher/releases/latest): the `.exe` for Windows or the `.AppImage` for Linux.
 
@@ -22,7 +22,7 @@ npm run build    # an installer for this system, in release/
 
 ## Installing and updating
 
-The launcher reads `latest.yml` (Windows) or `latest-linux.yml` from an app's latest GitHub release, downloads the installer and checks its SHA-512 hash. An app without that file shows "No release for this system yet".
+The launcher reads `latest.yml` (Windows) or `latest-linux.yml` from an app's `<id>-latest` release in this repository, downloads the installer and checks its SHA-512 hash. An app without that file shows "No release for this system yet".
 
 On Windows it runs the installer silently. On Linux it keeps the AppImage in `~/.config/app-launcher/apps/`. An app that was installed another way shows up after it's opened once.
 
@@ -50,9 +50,9 @@ The launcher creates the file on its first start. Rules for an app that uses it:
 
 ## Adding an app
 
-Add it to `APPS` in `src/backend.js` and its settings to `src/page/fields.js`. The names of its package and product must match `id` and `name`, as Windows installs it in `%LOCALAPPDATA%\Programs\<id>\<name>.exe`.
+Add it to `APPS` in `src/backend.js` and its settings to `src/page/fields.js`, and give it a release workflow like [release-habit-rpg.yml](../../.github/workflows/release-habit-rpg.yml). The names of its package and product must match `id` and `name`, as Windows installs it in `%LOCALAPPDATA%\Programs\<id>\<name>.exe`.
 
 ## Release
 
 1. Raise `version` in `package.json` (`npm version 0.2.0 --no-git-tag-version`), commit and push `main`.
-2. Run `gh workflow run release.yml`, or press *Run workflow* on GitHub → Actions → Release.
+2. Run `gh workflow run release-launcher.yml`, or press *Run workflow* on GitHub → Actions → Release app-launcher.

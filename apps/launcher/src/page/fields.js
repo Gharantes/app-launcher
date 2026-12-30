@@ -1,6 +1,6 @@
 // The settings shown, each at its path in the shared file (see README.md).
 
-// As in obsidian-clone's src/renderer/settings.ts; the first model is the default. `local` servers have an address and models of their own.
+// As in apps/obsidian-clone/src/renderer/settings.ts; the first model is the default. `local` servers have an address and models of their own.
 const PROVIDERS = [
   {
     id: "gemini", name: "Google Gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", link: "https://aistudio.google.com/apikey",

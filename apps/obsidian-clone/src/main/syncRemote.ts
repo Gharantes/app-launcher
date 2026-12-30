@@ -1,4 +1,4 @@
-// The sync service (sync-server/worker.js) as the app talks to it.
+// The sync service (sync-server/worker.js, at the top of the repository) as the app talks to it.
 
 import { buffer } from 'node:stream/consumers'
 import { parseJson } from './chats.ts'

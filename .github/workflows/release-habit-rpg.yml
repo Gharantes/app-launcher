@@ -1,12 +1,16 @@
-name: Release
+name: Release habit-rpg
 
-# Releases the version in package.json; see README.md.
+# Releases the version in package.json; see apps/habit-rpg/README.md.
 on: workflow_dispatch
 
 permissions:
   contents: read
 
-concurrency: release
+concurrency: release-habit-rpg
+
+defaults:
+  run:
+    working-directory: apps/habit-rpg
 
 jobs:
   build:
@@ -24,6 +28,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: apps/habit-rpg/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -39,9 +44,9 @@ jobs:
         with:
           name: ${{ matrix.os }}
           path: |
-            release/*.AppImage
-            release/*.exe
-            release/latest*.yml
+            apps/habit-rpg/release/*.AppImage
+            apps/habit-rpg/release/*.exe
+            apps/habit-rpg/release/latest*.yml
           if-no-files-found: error
 
   publish:
@@ -59,11 +64,21 @@ jobs:
       - name: Download the installers
         uses: actions/download-artifact@v8
         with:
-          path: installers
+          path: apps/habit-rpg/installers
           merge-multiple: true
 
       # Fails when this version was already released.
       - name: Publish the release
         run: |
           version=$(node -p "require('./package.json').version")
-          gh release create "v$version" installers/* --target "$GITHUB_SHA" --title "habit-rpg v$version" --notes ""
+          tag="habit-rpg-v$version"
+          # The update files are read from another release, so they need full addresses.
+          sed -Ei "s#^([ -]*(url|path): )#\1https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/#" installers/latest*.yml
+          gh release create "$tag" installers/* --target "$GITHUB_SHA" --latest=false --title "habit-rpg v$version" --notes ""
+
+      # Last, so that apps never see an update whose installers are missing.
+      - name: Point the update files at this release
+        run: |
+          gh release view habit-rpg-latest > /dev/null 2>&1 ||
+            gh release create habit-rpg-latest --target "$GITHUB_SHA" --latest=false --title "habit-rpg update files" --notes "Read by the apps to find updates. Don't delete."
+          gh release upload habit-rpg-latest installers/latest*.yml --clobber

@@ -28,7 +28,7 @@ test("an app is installed, updated in place, and kept when a download is damaged
   let version = "1.0.0";
   let hash;
   const server = createServer((req, res) => {
-    if (!req.url.startsWith("/Gharantes/habit-rpg/releases/latest/download/")) return res.writeHead(404).end();
+    if (!req.url.startsWith("/Gharantes/app-launcher/releases/download/habit-rpg-latest/")) return res.writeHead(404).end();
     if (req.url.endsWith(".yml")) return res.end(`version: ${version}\npath: app.AppImage\nsha512: ${hash ?? createHash("sha512").update(version).digest("base64")}\n`);
     res.end(version);
   });
