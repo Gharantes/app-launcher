@@ -1,7 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { PixivSettings } from "../../../../shared/PixivSettings.tsx";
 import { RedditSettings } from "../../../../shared/RedditSettings.tsx";
 import { errorText, invoke, type Message } from "./api.ts";
 import { changesOf, getAt, SECTIONS, type Field, type Saved } from "./fields.ts";
+
+// By the `component` of a field.
+const COMPONENTS = { pixiv: PixivSettings, reddit: RedditSettings };
 
 type Value = string | undefined;
 type FieldProps = { value: Value; onChange: (value: Value) => void };
@@ -86,7 +90,8 @@ export function Settings({ hidden, settings }: { hidden: boolean; settings: Retu
             {section.fields.map((f, i) => {
               const props = { value: values[current][i], onChange: (value: Value) => edit(current, i, value) };
               const before = getAt(saved, f.path);
-              return f.component === "reddit" ? <RedditSettings key={i} value={props.value ?? ""} onChange={props.onChange} /> : <FieldRow key={i} field={f} saved={before ?? f.initial} {...props} />;
+              const Shared = f.component && COMPONENTS[f.component];
+              return Shared ? <Shared key={i} value={props.value ?? ""} onChange={props.onChange} /> : <FieldRow key={i} field={f} saved={before ?? f.initial} {...props} />;
             })}
           </section>
         )}

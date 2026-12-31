@@ -85,7 +85,7 @@ export type Field = {
   /** Saved along with any change to its section, as the app needs the whole provider. */
   initial?: string;
   /** A component from shared/ that draws the field instead; see Settings.tsx. */
-  component?: "reddit";
+  component?: "pixiv" | "reddit";
 };
 type Section = { title: string; group: string; hint?: string; fields: Field[] };
 
@@ -143,10 +143,9 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    title: "Pixiv",
+    title: "pixiv",
     group: "Accounts",
-    hint: "Obsidian Clone downloads R-18 works with it. Public ones don't need it.",
-    fields: [{ path: obsidian("pixiv", "session"), label: "Session", secret: true, placeholder: "PHPSESSID cookie" }],
+    fields: [{ path: obsidian("pixiv", "session"), component: "pixiv" }],
   },
   {
     title: "Reddit",

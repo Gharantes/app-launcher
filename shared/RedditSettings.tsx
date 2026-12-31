@@ -1,9 +1,9 @@
-import './RedditSettings.css'
+import './settings.css'
 
 // The session cookie Obsidian Clone needs to download images, since Reddit blocks logged-out downloads.
 export function RedditSettings({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
-    <div className="reddit-settings">
+    <div className="shared-settings">
       <p>Obsidian Clone needs this to download images from Reddit posts, as Reddit blocks downloads without a login. Log in at www.reddit.com in your browser (with NSFW content turned on in your Reddit preferences if you need it), open the developer tools (F12) → Application/Storage → Cookies → https://www.reddit.com, and copy the value of reddit_session.</p>
       <label>
         <span>Session</span>

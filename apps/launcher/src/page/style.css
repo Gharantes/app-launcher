@@ -44,7 +44,7 @@ aside button:hover, aside button[aria-current] { background: var(--panel); }
 aside button[aria-current] { font-weight: 600; }
 form { flex: 0 1 760px; min-width: 0; padding: 24px 24px 0; }
 form h2 { font-size: 20px; }
-section > .field, section > .hint, .reddit-settings { margin-top: 12px; }
+section > .field, section > .hint, .shared-settings { margin-top: 12px; }
 label { display: grid; grid-template-columns: 220px 1fr; align-items: center; gap: 12px; }
 .field .hint { margin-left: 232px; }
 input, select, button { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-width: 0; }

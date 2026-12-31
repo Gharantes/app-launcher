@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { PixivSettings } from '../../../../shared/PixivSettings.tsx'
 import { RedditSettings } from '../../../../shared/RedditSettings.tsx'
 import type { ApiConfig, Settings } from './api.ts'
 import { Field } from './Field.tsx'
@@ -98,12 +99,7 @@ function Dialog({ saved, close }: { saved: Settings; close: () => void }) {
         <p className="hint">{'Calls POST <base URL>/images/generations, e.g. `sd-server --listen-port 8080` from stable-diffusion.cpp.'}</p>
       </Provider>
     </>],
-    // The session cookie that lets "Add from pixiv" download R-18 works.
-    ['pixiv', <>
-      <p className="hint">Public works download without this. For R-18 works, log in at pixiv.net in your browser (with R-18 viewing turned on in your pixiv settings), open the developer tools (F12) → Application/Storage → Cookies → https://www.pixiv.net, and copy the value of PHPSESSID.</p>
-      <Field label="Session"><input type="password" value={s.pixiv.session} placeholder="Paste your PHPSESSID cookie" onChange={(ev) => setS({ ...s, pixiv: { session: ev.target.value } })} /></Field>
-      <p className="hint">It works like your password for pixiv: it's stored only in this app's settings file and sent only to pixiv. Logging out of pixiv in the browser ends the session, and you'll need to paste a new one.</p>
-    </>],
+    ['pixiv', <PixivSettings value={s.pixiv.session} onChange={(session) => setS({ ...s, pixiv: { session } })} />],
     ['Reddit', <RedditSettings value={s.reddit.session} onChange={(session) => setS({ ...s, reddit: { session } })} />],
     ['Sync', <SyncPage settings={saved.sync} />],
     ['About', <About />]
