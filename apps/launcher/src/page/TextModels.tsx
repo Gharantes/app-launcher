@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { errorText, invoke } from "./api.ts";
+import { FITS, textNeed } from "./fit.ts";
+import { useFit } from "./FitLabel.tsx";
 import { gigabytes, type ModelFile } from "./models.ts";
 import { Browse, ModelCard, Store, Uninstall, type Downloads, type Install } from "./Store.tsx";
 import { baseName, hasFile, labels, preferred, SIZES, type Choice, type TextModel } from "./textModels.ts";
@@ -34,7 +36,7 @@ function InstalledTextModel({ file: { path, size }, refresh }: { file: ModelFile
   const folders = path.split(/[\\/]/).slice(0, -1);
   const name = baseName(path).replace(/\.gguf$/i, "");
   return (
-    <ModelCard name={name} link={folders.length === 2 ? pageOf(folders.join("/")) : undefined} about={folders[0] ?? ""} details={gigabytes(size)}>
+    <ModelCard name={name} link={folders.length === 2 ? pageOf(folders.join("/")) : undefined} about={folders[0] ?? ""} details={gigabytes(size)} need={textNeed(size)}>
       <Uninstall command="uninstall_text_model" path={path} name={name} refresh={refresh} />
     </ModelCard>
   );
@@ -45,6 +47,7 @@ function FoundTextModel({ model: { id, author, name, downloads: count, parameter
   const [file, setFile] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const fitOf = useFit();
 
   async function choose() {
     setBusy(true);
@@ -64,20 +67,25 @@ function FoundTextModel({ model: { id, author, name, downloads: count, parameter
   const has = hasFile(id, file, files);
   const loading = !!downloads[key] && !downloads[key].error;
   const names = choices && labels(choices);
+  const chosen = choices?.find((c) => c.file === file);
+  const fitText = ({ size }: Choice) => {
+    const fit = fitOf(textNeed(size));
+    return fit ? ` · ${FITS[fit].label}` : "";
+  };
   return (
-    <ModelCard name={name} link={pageOf(id)} about={author} details={`${parameters ? `${short.format(parameters)} · ` : ""}${short.format(count)} downloads`}>
+    <ModelCard name={name} link={pageOf(id)} about={author} details={`${parameters ? `${short.format(parameters)} · ` : ""}${short.format(count)} downloads`} need={chosen && textNeed(chosen.size)}>
       <p className="error" role="alert">{error}</p>
       <div className="buttons">
         {choices && names ? (
           <>
             <select autoFocus aria-label={`Version of ${name}`} value={file} onChange={(ev) => setFile(ev.target.value)}>
-              {choices.map((c, i) => <option key={c.file} value={c.file}>{names[i]} · {gigabytes(c.size)}</option>)}
+              {choices.map((c, i) => <option key={c.file} value={c.file}>{names[i]} · {gigabytes(c.size)}{fitText(c)}</option>)}
             </select>
             <button
               className={has ? undefined : "primary"}
               disabled={has || loading}
               aria-label={`${has ? "Installed" : "Install"}: ${name}`}
-              onClick={() => install({ key, name: baseName(file), size: choices.find((c) => c.file === file)!.size, link: pageOf(id) }, "install_text_model", { repo: id, file })}
+              onClick={() => install({ key, name: baseName(file), size: chosen!.size, link: pageOf(id) }, "install_text_model", { repo: id, file })}
             >
               {has ? "Installed" : loading ? "Downloading…" : "Install"}
             </button>

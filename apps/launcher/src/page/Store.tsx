@@ -1,6 +1,7 @@
 // What the pages of models share: the installed ones, others to browse, and their downloads.
 import { useEffect, useState, type ReactNode } from "react";
 import { errorText, invoke } from "./api.ts";
+import { FitLabel } from "./FitLabel.tsx";
 import { gigabytes, type ModelFile } from "./models.ts";
 
 /** Something to download; `key` is what the backend reports its progress as. */
@@ -114,10 +115,10 @@ function DownloadList({ downloads, onClose }: { downloads: Download[]; onClose: 
   );
 }
 
-/** Without `noImage`, a card with no image has no place for one. */
-type CardProps = { image?: string | null; noImage?: string; name: string; link?: string; about: string; details: string; children: ReactNode };
+/** Without `noImage`, a card with no image has no place for one. `need` is the memory to run it, when known. */
+type CardProps = { image?: string | null; noImage?: string; name: string; link?: string; about: string; details: string; need?: number; children: ReactNode };
 
-export function ModelCard({ image, noImage, name, link, about, details, children }: CardProps) {
+export function ModelCard({ image, noImage, name, link, about, details, need, children }: CardProps) {
   return (
     <section className="card">
       {image ? <img src={image} alt="" loading="lazy" /> : noImage && <div className="no-image hint">{noImage}</div>}
@@ -125,6 +126,7 @@ export function ModelCard({ image, noImage, name, link, about, details, children
         <h2>{link ? <a href={link} target="_blank">{name}</a> : name}</h2>
         <p className="hint">{about}</p>
         <p className="hint">{details}</p>
+        {need && <FitLabel need={need} />}
       </div>
       {children}
     </section>

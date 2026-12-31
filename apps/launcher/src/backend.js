@@ -4,6 +4,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, wri
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { saveChecked } from "./download.js";
+import { hardware } from "./hardware.js";
 import { modelFiles } from "./modelFiles.js";
 import { modelCommands } from "./models.js";
 import { textModelCommands } from "./textModels.js";
@@ -174,6 +175,7 @@ export function backend({ dir, programs, self, github = "https://github.com", ci
 
     ...modelCommands({ dir, settings: read, store, civitai }),
     ...textModelCommands({ store, home, huggingFace }),
+    hardware,
     /** Stops the download that reports its progress as `key`. */
     cancel_model: ({ key }) => store.cancel(key),
 

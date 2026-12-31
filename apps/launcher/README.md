@@ -45,6 +45,10 @@ Browse searches [Hugging Face](https://huggingface.co) for GGUF models that writ
 
 To write with them in Obsidian Clone, start LM Studio's local server and choose LM Studio in the AI sidebar.
 
+## What this computer can run
+
+Models are labelled **Fits your GPU**, **Slow** (partly in RAM) or **Too big**, by the memory of the graphics card and the RAM (`src/hardware.js`). They are estimates, made in `src/page/fit.ts`: by file size for text models, and by family for image ones. There are no labels when the graphics card's memory can't be read.
+
 ## Shared settings
 
 They are in `shared.json`, in `%APPDATA%\app-launcher` (`~/.config/app-launcher` on Linux). **API keys are stored there as plain text.**

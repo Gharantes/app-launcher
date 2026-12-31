@@ -7,6 +7,8 @@
   --muted: light-dark(#5c6370, #a0a6b2);
   --accent: light-dark(#2f5fd0, #4d7ae6);
   --error: light-dark(#b3261e, #ff8a80);
+  --good: light-dark(#1b7a3d, #6fd08c);
+  --warn: light-dark(#8a5a00, #f0b95a);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -47,6 +49,10 @@ header { display: flex; justify-content: space-between; align-items: center; mar
 .buttons button, .buttons select { flex: auto; }
 .found .buttons select { width: 100%; }
 progress { width: 100%; margin-top: 8px; accent-color: var(--accent); }
+.fit { font-size: 13px; }
+.fit.fits { color: var(--good); }
+.fit.slow { color: var(--warn); }
+.fit.big { color: var(--error); }
 .hint { color: var(--muted); font-size: 13px; }
 .error { color: var(--error); overflow-wrap: anywhere; }
 #settings { display: flex; justify-content: center; max-width: none; padding: 0; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { familyOf, modelName } from "../../../../shared/images/profiles.ts";
 import { errorText, invoke } from "./api.ts";
+import { imageNeed } from "./fit.ts";
 import { BASES, FAMILIES, fileName, gigabytes, isInstalled, type Model, type ModelFile } from "./models.ts";
 import { Browse, ModelCard, Store, Uninstall } from "./Store.tsx";
 
@@ -27,7 +28,7 @@ export function Models({ hidden }: { hidden: boolean }) {
             const key = `model-${id}`;
             const loading = !!downloads[key] && !downloads[key].error;
             return (
-              <ModelCard key={id} image={model.image} noImage="No image" name={name} link={pageOf(model)} about={model.version} details={`${BASES[model.base].label} · ${gigabytes(size)}`}>
+              <ModelCard key={id} image={model.image} noImage="No image" name={name} link={pageOf(model)} about={model.version} details={`${BASES[model.base].label} · ${gigabytes(size)}`} need={imageNeed(BASES[model.base].family)}>
                 <div className="buttons">
                   <button className={has ? undefined : "primary"} disabled={has || loading} aria-label={`${has ? "Installed" : "Install"}: ${name}`} onClick={() => install({ key, name, size, link: pageOf(model) }, "install_model", { id, versionId, name: fileName(model) })}>
                     {has ? "Installed" : loading ? "Downloading…" : "Install"}
@@ -63,6 +64,7 @@ function InstalledModel({ hidden, file: { path, size, info }, refresh }: { hidde
       link={info ? pageOf(info) : undefined}
       about={info ? file : ""}
       details={`${kind === "checkpoints" ? FAMILIES[familyOf(path)] : kind} · ${gigabytes(size)}`}
+      need={kind === "checkpoints" ? imageNeed(familyOf(path)) : undefined}
     >
       <Uninstall command="uninstall_model" path={path} name={file} refresh={refresh} />
     </ModelCard>
