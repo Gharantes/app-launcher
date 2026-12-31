@@ -218,7 +218,7 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; backg
 .icon-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px 7px; border-radius: 5px; font-size: 14px; }
 .icon-btn:hover { background: #303030; color: var(--fg); }
 
-input:not([type]), input[type="text"], input[type="number"], input[type="date"], textarea, select {
+input:not([type]), input[type="text"], input[type="password"], input[type="number"], input[type="date"], textarea, select {
   background: #1b1b1b; border: 1px solid #353535; border-radius: 6px; padding: 7px 9px; outline: none; width: 100%;
 }
 input:focus, textarea:focus, select:focus { border-color: #3e7a55; }
@@ -498,10 +498,6 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .brush-btn { position: absolute; right: 12px; top: 10px; width: 40px; height: 40px; border-radius: 999px; border: 1px solid #ffffff22; background: #00000055; font-size: 20px; cursor: pointer; opacity: 0.6; transition: opacity 0.15s, background 0.15s; }
 .brush-btn:hover, .brush-btn:focus-visible { opacity: 1; background: #000000aa; }
 .brush-btn.busy { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
-.redraw-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-.redraw-pics figure { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 260px; background: #161616; border: 1px solid var(--line-soft); border-radius: 8px; padding: 8px; }
-.redraw-pics figcaption { align-self: flex-start; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
-.redraw-pics img { max-width: 100%; max-height: 360px; object-fit: contain; border-radius: 6px; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px #6fd39a33; } }
 .points-inline { font-size: 12px; color: #d8c8ff; margin-left: 8px; }
 .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
@@ -582,9 +578,6 @@ h4.sub { margin: 14px 0 8px; font-size: 12px; text-transform: uppercase; letter-
 .ai-hero.stale { opacity: 0.55; filter: grayscale(0.4); }
 .ai-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; max-width: 320px; padding: 16px; }
 @keyframes pulse { 50% { transform: scale(1.25); opacity: 0.6; } }
-.job-bar { display: flex; align-items: center; gap: 10px; width: 100%; font-size: 12.5px; color: var(--muted); }
-.job-bar .bar-track { flex: 1; }
-.job-bar.error { color: #ffb1ab; }
 .ai-portrait { width: 100%; height: 100%; background-size: 260% auto; background-position: 50% 3%; background-repeat: no-repeat; }
 .item-art { display: block; flex: none; object-fit: cover; border-radius: 6px; }
 .forge { display: flex; gap: 18px; align-items: flex-start; }

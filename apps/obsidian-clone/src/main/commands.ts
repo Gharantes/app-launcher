@@ -1,12 +1,12 @@
 // What the renderer's api.ts calls, by name, for the desktop and phone apps alike. `W` is a window.
 
+import { imageCommands } from '../../../../shared/images/background.ts'
 import type { Settings } from '../renderer/api.ts'
 import * as ai from './ai.ts'
 import * as books from './books.ts'
 import * as chats from './chats.ts'
 import { message, type Db } from './db.ts'
 import * as files from './files.ts'
-import * as imageApi from './imageApi.ts'
 import * as images from './images.ts'
 import { toWebp } from './pictures.ts'
 import * as pixiv from './pixiv.ts'
@@ -44,6 +44,8 @@ export interface Host<W> {
   // Asks where to save, and saves there unless cancelled.
   saveFile(win: W, name: string, filter: Filter, data: Uint8Array): Promise<void>
   claudeCode(ai: Settings['ai'], what: ai.Generation): Promise<void>
+  // Runs the script that starts ComfyUI; left out where it can't run.
+  startComfy?(launcher: string): Promise<void>
 }
 
 // Each gets the window that called and its arguments.
@@ -246,9 +248,8 @@ export function sharedCommands<W>(host: Host<W>): Record<string, Command<W>> {
         const name = files.baseName(path)
         return host.saveFile(win, name, { name: images.isVideoName(name) ? 'Video' : 'Image', extensions: [images.splitExt(name).ext] }, data)
       }),
-    // Generates an image without saving it. Cancelled with ai_cancel, like text.
-    image_generate: (_, { id, prompt, width, height }) =>
-      cancellable(id, (signal) => imageApi.generate(host.settings().image, prompt, width, height, signal)),
+    // Generating images, which aren't saved.
+    ...Object.fromEntries(Object.entries(imageCommands<any>(() => host.settings().image, host.startComfy)).map(([name, run]): [string, Command<W>] => [name, (_, args) => run(args)])),
 
     // --- Syncing ---
     sync_status: () => syncer.getStatus(),

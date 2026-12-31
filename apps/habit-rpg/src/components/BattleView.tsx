@@ -4,9 +4,9 @@ import { canUse, MOVES, startBattle, takeTurn, type BattleState, type Move } fro
 import { useGame } from "../context";
 import { claudeReady } from "../ai/claude";
 import { useAiImage } from "../ai/images";
-import { aiSettings, drawCreation, useJob } from "../ai/jobs";
-import { useComfy } from "../ai/useComfy";
-import { ComfyOffline, JobBar } from "./AiHero";
+import { ComfyOffline, JobBar } from "../../../../shared/images/ImageGenerator.tsx";
+import { running, useJob, useStatus } from "../../../../shared/images/engine.ts";
+import { aiSettings, drawCreation, imageChoice } from "../ai/jobs";
 import { judgeChoice, nextStep, writeNotices } from "../ai/quest";
 import { ITEMS } from "../data/items";
 import { MONSTERS, type Monster } from "../data/monsters";
@@ -279,13 +279,15 @@ function QuestScreen() {
   }, [q.steps.length, busy]);
 
   // with the setting on, draw what the newest step created (one picture at a time)
-  const comfy = useComfy(cfg.comfyUrl);
+  const comfy = useStatus()?.comfy;
   const job = useJob();
   const auto = !!cfg.drawQuestCreations;
   const drawn = useRef(new Set<string>());
   const made = last?.made ?? [];
+  const online = made.every((m) => imageChoice(state, m.kind === "item" ? "icon" : "monster").source !== "comfyui");
+  const canDraw = online || !!comfy?.alive;
   useEffect(() => {
-    if (!auto || !comfy.alive) return;
+    if (!auto || !canDraw) return;
     (async () => {
       for (const m of made) {
         if (drawn.current.has(m.id)) continue;
@@ -298,7 +300,7 @@ function QuestScreen() {
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, comfy.alive, q.steps.length]);
+  }, [auto, canDraw, q.steps.length]);
 
   if (fighting) return <Arena monster={fighting} onExit={() => setFighting(null)} />;
 
@@ -336,10 +338,10 @@ function QuestScreen() {
 
         <div className="quest-log">
           {q.steps.map((st, i) => (
-            <StepView key={i} step={st} current={i === q.steps.length - 1} onPick={pick} onWrite={write} drawButtons={!auto || comfy.alive === false} />
+            <StepView key={i} step={st} current={i === q.steps.length - 1} onPick={pick} onWrite={write} drawButtons={!auto || !canDraw} />
           ))}
-          {auto && comfy.alive === false && made.length > 0 && <ComfyOffline url={cfg.comfyUrl} launcher={cfg.launcher} />}
-          <JobBar job={job} kind="icon" />
+          {auto && !online && comfy && <ComfyOffline comfy={comfy} />}
+          <JobBar job={job} />
           {busy && <p className="quest-wait">✒️ The story continues…</p>}
           {err && (
             <div className="row gap">
@@ -553,7 +555,7 @@ function MadeChip({ kind, id, step, drawButton }: { kind: "item" | "monster"; id
     <span className="chip item made-chip" title={err || undefined}>
       {pic ? <img src={pic} alt="" /> : emoji} {label}
       {!thing.img && drawButton && thing.iconPrompt && (
-        <button className="btn small ghost" disabled={!!job && !job.done && !job.error} onClick={draw} title={err || "Draw it with ComfyUI"}>
+        <button className="btn small ghost" disabled={running(job)} onClick={draw} title={err || "Draw it with AI"}>
           🎨 Draw
         </button>
       )}

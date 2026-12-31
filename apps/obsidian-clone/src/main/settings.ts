@@ -1,9 +1,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
+import type { Choice, Kind } from '../../../../shared/images/types.ts'
 import type { ApiConfig, Settings } from '../renderer/api.ts'
 
 const text = (v: unknown, or = '') => (typeof v === 'string' ? v : or)
 const api = (v: any, baseUrl = ''): ApiConfig => ({ baseUrl: text(v?.baseUrl, baseUrl), model: text(v?.model), apiKey: text(v?.apiKey) })
+
+const SOURCES = ['comfyui', 'pollinations', 'cloudflare', 'openai']
+const choices = (v: any): Partial<Record<Kind, Choice>> =>
+  Object.fromEntries(Object.entries<any>(v ?? {}).flatMap(([kind, c]) => (SOURCES.includes(c?.source) ? [[kind, { source: c.source, model: text(c.model) }]] : [])))
 
 // Settings from JSON (see the renderer's type for what they are), with defaults for what's missing.
 export function parseSettings(s: any): Settings {
@@ -20,6 +25,9 @@ export function parseSettings(s: any): Settings {
     },
     image: {
       provider: text(s?.image?.provider, 'pollinations') as Settings['image']['provider'],
+      choices: choices(s?.image?.choices),
+      comfyUrl: text(s?.image?.comfyUrl, 'http://127.0.0.1:8188'),
+      launcher: text(s?.image?.launcher),
       openai: api(s?.image?.openai, 'http://127.0.0.1:8080/v1'),
       cloudflare: { accountId: text(s?.image?.cloudflare?.accountId), apiToken: text(s?.image?.cloudflare?.apiToken) }
     },

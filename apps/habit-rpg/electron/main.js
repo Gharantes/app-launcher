@@ -28,12 +28,15 @@ function createWindow() {
     minHeight: 640,
     icon: join(app.getAppPath(), "icons/icon.png"),
     webPreferences: {
-      preload: join(import.meta.dirname, "preload.cjs"),
-      allowRunningInsecureContent: true, // ComfyUI may be on another computer, over plain http
+      preload: join(app.getAppPath(), "electron/preload.cjs"),
     },
   });
   const page = win.webContents;
-  page.setWindowOpenHandler(() => ({ action: "deny" }));
+  // Links open in the browser.
+  page.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("https://")) shell.openExternal(url);
+    return { action: "deny" };
+  });
   page.on("will-navigate", (ev) => ev.url.startsWith(PAGE) || ev.preventDefault());
   page.on("context-menu", (_, { isEditable, selectionText, misspelledWord, dictionarySuggestions }) => {
     const fixes = misspelledWord ? dictionarySuggestions.map((label) => ({ label, click: () => page.replaceMisspelling(label) })) : [];

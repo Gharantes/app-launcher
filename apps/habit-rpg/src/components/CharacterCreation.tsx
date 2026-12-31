@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { suggestHeroDescriptions } from "../ai/claude";
+import { suggest } from "../../../../shared/images/engine.ts";
 import { useGame } from "../context";
 import { RedrawModal, WriteHelper } from "./AiHero";
 
@@ -62,7 +62,7 @@ export function CharacterCreation() {
           label="What should Claude expand?"
           initial={desc}
           placeholder="e.g. a cute boy with white fluffy hair, very huggable"
-          suggest={(cfg, idea) => suggestHeroDescriptions(cfg, idea, { gender: gender || undefined })}
+          suggest={(_, idea) => suggest({ kind: "character", description: idea, details: gender })}
           onPick={setDesc}
           onClose={() => setHelping(false)}
         />

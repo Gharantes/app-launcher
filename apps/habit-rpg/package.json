@@ -3,12 +3,12 @@
   "private": true,
   "version": "0.1.1",
   "type": "module",
-  "main": "electron/main.js",
+  "main": "out/main.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build -c vite.main.config.ts",
     "preview": "vite preview",
-    "test": "vite build --ssr tests/logic.test.ts --outDir node_modules/.test-build --emptyOutDir --logLevel warn && node node_modules/.test-build/logic.test.js && node --test tests/backend.test.js",
+    "test": "vite build --ssr tests/logic.test.ts --outDir node_modules/.test-build --emptyOutDir --logLevel warn && node node_modules/.test-build/logic.test.js && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/backend.test.js",
     "app": "node electron/dev.js",
     "bundle": "npm run build && electron-builder --publish never"
   },

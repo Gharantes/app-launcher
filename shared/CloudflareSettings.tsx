@@ -2,11 +2,11 @@ import './settings.css'
 
 type Config = { accountId: string; apiToken: string }
 
-// The Cloudflare account Obsidian Clone generates images with.
+// The Cloudflare account that generates images.
 export function CloudflareSettings({ value, onChange }: { value: Config; onChange: (change: Partial<Config>) => void }) {
   return (
     <div className="shared-settings">
-      <p>Obsidian Clone can generate images with this: about 95 a day for free (FLUX.2 klein), with no watermark. Choose the provider to use when you generate an image.</p>
+      <p>Obsidian Clone and Habit RPG can generate images with this: about 95 a day for free (FLUX.2 klein), with no watermark. Choose the provider to use when you generate an image.</p>
       <label>
         <span>Account ID</span>
         <input value={value.accountId} placeholder="32-character ID" autoComplete="off" spellCheck={false} onChange={(ev) => onChange({ accountId: ev.target.value })} />

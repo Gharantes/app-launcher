@@ -1,0 +1,22 @@
+/* The colors and the look of inputs and buttons come from the app. */
+.image-generator { display: flex; flex-direction: column; gap: 12px; }
+.image-generator textarea { display: block; width: 100%; resize: vertical; }
+.image-generator .hint { margin: 0; }
+.image-previews { display: flex; gap: 12px; }
+.image-previews figure { flex: 1; min-width: 0; min-height: 160px; margin: 0; padding: 8px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, currentColor 3%, transparent); }
+.image-previews figcaption { align-self: flex-start; margin-bottom: auto; }
+.image-generator .image-previews figcaption + * { margin-bottom: auto; }
+.image-previews img { max-width: 100%; max-height: 30vh; object-fit: contain; border-radius: 6px; }
+.image-previews figcaption, .image-field label, .image-row > span { color: var(--muted); font-size: 13px; }
+.image-field { display: flex; flex-direction: column; gap: 6px; }
+.image-label { display: flex; align-items: center; gap: 8px; }
+.image-idea { text-align: left; white-space: normal; }
+.image-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 10px; }
+.image-write { align-self: flex-start; }
+.image-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.image-job { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.image-job:not(.image-error) { color: var(--muted); }
+.image-job progress { flex: 1; min-width: 0; accent-color: var(--accent); }
+.image-job span { overflow-wrap: anywhere; }
+.image-error { margin: 0; color: light-dark(#c62828, #ff9c95); }
+.image-offline { text-align: center; }

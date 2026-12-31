@@ -1,14 +1,15 @@
-// One generation at a time, with progress, shared by every screen.
-import { useSyncExternalStore } from "react";
+// The game's side of the shared image generator: its settings, and what it draws.
+import { connectImages, generateImage } from "../../../../shared/images/engine.ts";
+import type { ImageRequest } from "../../../../shared/images/prompts.ts";
+import type { Choice, Kind } from "../../../../shared/images/types.ts";
 import { ITEMS } from "../data/items";
 import { MONSTERS } from "../data/monsters";
 import type { Action } from "../game";
+import { inApp, invoke } from "../storage";
 import type { AiSettings, Companion, GameState, Slot } from "../types";
-import { claudeReady, composeLocal, composeOutfit, expandCharacter, type OutfitInput } from "./claude";
-import { generate, listCheckpoints } from "./comfy";
-import { newImageName, saveAiImage } from "./images";
+import { askText, claudeReady } from "./claude";
+import { newImageName, saveAiImage, toBase64 } from "./images";
 import { LOOKS } from "./looks";
-import { HERO_FRAMING, HERO_NEGATIVE, ICON_FRAMING, ICON_NEGATIVE, MONSTER_FRAMING, MONSTER_NEGATIVE, familyOf, profileFor } from "./profiles";
 
 export const DEFAULT_AI: AiSettings = {
   comfyUrl: "http://127.0.0.1:8188",
@@ -32,6 +33,8 @@ Each reply is ONE step: narrate what happens, apply effects, and offer 2-4 choic
 - Keep it moving; don't repeat earlier narration.`,
   autoOnEquip: true,
   iconModel: "",
+  cloudflare: { accountId: "", apiToken: "" },
+  imageServer: { baseUrl: "http://127.0.0.1:8080/v1", model: "", apiKey: "" },
 };
 
 export const aiSettings = (s: GameState): AiSettings => ({ ...DEFAULT_AI, ...s.settings.ai });
@@ -55,157 +58,80 @@ export function gearLooks(s: GameState, equipment = s.character.equipment): Part
   return out;
 }
 
-// ------------------------------------------------------------ job store
+// ------------------------------------------------------------ connection to shared/images
 
-export interface Job {
-  kind: "hero" | "icon" | "companion";
-  label: string;
-  progress: number;
-  startedAt: number;
-  error?: string;
-  done?: boolean;
-}
+/** What the background process needs to draw with any source. */
+const imageConfig = ({ comfyUrl, launcher, cloudflare, imageServer }: AiSettings) => ({ comfyUrl, launcher, cloudflare, openai: imageServer });
 
-let job: Job | null = null;
-let abort: AbortController | null = null;
-const subs = new Set<() => void>();
-const set = (j: Job | null) => {
-  job = j;
-  subs.forEach((f) => f());
-};
-const patch = (p: Partial<Job>) => job && set({ ...job, ...p });
-
-export function useJob() {
-  return useSyncExternalStore(
-    (f) => (subs.add(f), () => subs.delete(f)),
-    () => job,
-  );
-}
-export const isBusy = () => !!job && !job.done && !job.error;
-export const clearJob = () => set(null);
-export function cancelJob() {
-  abort?.abort();
-}
-
-async function run<T>(kind: Job["kind"], label: string, work: (onProgress: (p: number) => void, signal: AbortSignal) => Promise<T>): Promise<T> {
-  if (isBusy()) throw new Error("Another picture is still being generated.");
-  abort = new AbortController();
-  set({ kind, label, progress: 0, startedAt: Date.now() });
-  try {
-    const r = await work((p) => patch({ progress: p }), abort.signal);
-    patch({ done: true, progress: 1 });
-    setTimeout(() => job?.done && set(null), 1500);
-    return r;
-  } catch (e) {
-    patch({ error: e instanceof Error ? e.message : String(e) });
-    throw e;
-  }
-}
-
-// ------------------------------------------------------------ hero
-
-type Who = { tags: string; description: string; gender?: string; age?: number; base: { top: string; bottom: string; shoes: string } };
-
-/** Shared by hero and companions: person tags (written from the description when none are cached) + gear â†’ positive prompt. */
-async function lookPrompt(s: GameState, who: Who, gear: Partial<Record<Slot, string>>, model: string, fillBase = false): Promise<{ tags: string; base: Who["base"]; positive: string }> {
+/** The source and model last chosen; ComfyUI until then, with the model older saves had. */
+export function imageChoice(s: GameState, kind: Kind): Choice {
   const cfg = aiSettings(s);
-  const p = profileFor(model);
-  let { tags, base } = who;
-  if (!tags) {
-    const desc = [who.gender && `Gender: ${who.gender}`, who.age && `Age: ${who.age}`, who.description].filter(Boolean).join("\n");
-    if (claudeReady(cfg)) {
-      const x = await expandCharacter(cfg, p.family, desc);
-      tags = x.tags;
-      if (fillBase && !base.top) base = { top: x.top, bottom: x.bottom, shoes: x.shoes };
-    } else tags = who.description.split("\n").map((l) => l.trim()).filter(Boolean).join(", ");
-  }
-  if (fillBase && !base.top) base = { top: "simple shirt", bottom: "trousers", shoes: "boots" };
-  const character = [who.gender, who.age && `${who.age} years old`, tags].filter(Boolean).join(", ");
-  const input: OutfitInput = { character, base, gear, style: cfg.style };
-  let core = composeLocal(input);
-  if (claudeReady(cfg)) {
-    try {
-      core = await composeOutfit(cfg, p.family, input);
-    } catch {
-      /* fall back to the plain merge */
-    }
-  }
-  return { tags, base, positive: [p.prefix, core, HERO_FRAMING, p.suffix].filter(Boolean).join(", ") };
+  return cfg.images?.[kind] ?? { source: "comfyui", model: (kind === "character" ? s.character.ai?.model : cfg.iconModel) ?? "" };
 }
 
-/** The exact positive prompt for the current gear, plus the person tags it used. */
-export async function heroPrompt(s: GameState, model: string): Promise<{ tags: string; positive: string }> {
-  const ai = s.character.ai;
-  if (!ai?.tags && !ai?.description.trim()) throw new Error("Describe your hero first.");
-  const { tags, positive } = await lookPrompt(s, ai, gearLooks(s), model);
-  return { tags, positive };
-}
-
-/** A companion's prompt for their current gear; tags and base outfit come back so they can be cached. */
-export function companionPrompt(s: GameState, comp: Companion, model: string) {
-  return lookPrompt(s, { tags: comp.tags, description: comp.looks, gender: comp.gender, age: comp.age, base: comp.base }, gearLooks(s, comp.equipment), model, true);
-}
-
-export const heroNegative = (model: string) => `${profileFor(model).negative}, ${HERO_NEGATIVE}`;
-
-/** Sends a finished prompt to ComfyUI and stores the picture (it shows in the Gallery); returns its file name. */
-export function drawHero(s: GameState, model: string, positive: string, seed: number): Promise<string> {
-  const cfg = aiSettings(s);
-  const p = profileFor(model);
-  return run("hero", "Drawing your heroâ€¦", async (onProgress, signal) => {
-    const b64 = await generate(cfg.comfyUrl, { ckpt: model, positive, negative: heroNegative(model), width: p.hero.w, height: p.hero.h, seed }, onProgress, signal);
-    const name = newImageName("hero");
-    await saveAiImage(name, b64);
-    return name;
+/** Connects the shared image generator to the game; `live` gives its current state. */
+export function connectGame(live: () => GameState, dispatch: (a: Action) => void) {
+  connectImages({
+    choice: (kind) => imageChoice(live(), kind),
+    saveChoice(kind, choice) {
+      const cfg = aiSettings(live());
+      dispatch({ type: "updateSettings", patch: { ai: { ...cfg, images: { ...cfg.images, [kind]: choice } } } });
+    },
+    canWrite: () => claudeReady(aiSettings(live())),
+    writeText: (system, user) => askText(aiSettings(live()), system, user),
+    async background(command, args) {
+      if (!inApp) throw new Error("Pictures are only drawn in the desktop app.");
+      return invoke(command, { ...args, config: imageConfig(aiSettings(live())) });
+    },
+    async store(data, kind) {
+      const name = newImageName(kind === "character" ? "hero" : "icon");
+      await saveAiImage(name, await toBase64(data));
+      return name;
+    },
   });
 }
 
-/** Automatic redraw on equip: builds the prompt, draws, and puts the picture on the hero. */
-export async function generateHero(s: GameState, dispatch: (a: Action) => void) {
+// ------------------------------------------------------------ what to draw
+
+/** The hero in their current gear. */
+export function heroRequest(s: GameState): ImageRequest {
   const ai = s.character.ai;
-  if (!ai?.tags) throw new Error("Describe your hero first.");
-  if (!ai.model) throw new Error("Pick an image model for your hero.");
+  return {
+    kind: "character",
+    description: ai?.description ?? "",
+    details: [ai?.gender, ai?.age && `${ai.age} years old`].filter(Boolean).join(", "),
+    gear: gearLooks(s),
+    style: aiSettings(s).style,
+    memory: { tags: ai?.tags ?? "", base: ai?.base ?? { top: "", bottom: "", shoes: "" }, seed: ai?.seed },
+  };
+}
+
+/** A companion in their current gear; their base outfit is made up at the first picture. */
+export function companionRequest(s: GameState, comp: Companion): ImageRequest {
+  return {
+    kind: "character",
+    description: comp.looks,
+    details: [comp.gender, comp.age && `${comp.age} years old`].filter(Boolean).join(", "),
+    gear: gearLooks(s, comp.equipment),
+    style: aiSettings(s).style,
+    memory: { tags: comp.tags, base: comp.base.top ? comp.base : undefined, seed: comp.seed },
+  };
+}
+
+/** Automatic redraw on equip: draws the hero and puts the picture on them. */
+export async function redrawHero(s: GameState, dispatch: (a: Action) => void) {
   const key = outfitKey(s);
-  const { positive } = await heroPrompt(s, ai.model);
-  const image = await drawHero(s, ai.model, positive, ai.seed);
-  dispatch({ type: "aiImage", outfitKey: key, image, prompt: positive });
-  return image;
+  const { name, prompt } = await generateImage(heroRequest(s));
+  dispatch({ type: "aiImage", outfitKey: key, image: name!, prompt });
 }
-
-// ------------------------------------------------------------ icons
-
-/** The exact positive prompt ComfyUI gets for an icon drawn from these tags. */
-export function iconPositive(s: GameState, ckpt: string, iconTags: string, monster = false) {
-  const p = profileFor(ckpt);
-  return [p.prefix, iconTags, monster ? MONSTER_FRAMING : ICON_FRAMING, aiSettings(s).style, p.suffix].filter(Boolean).join(", ");
-}
-
-export const iconNegative = (ckpt: string, monster = false) => `${profileFor(ckpt).negative}, ${monster ? MONSTER_NEGATIVE : ICON_NEGATIVE}`;
 
 /** Draws an item or monster a quest created, from the look Claude wrote, and stores the picture on it. */
 export async function drawCreation(s: GameState, dispatch: (a: Action) => void, kind: "item" | "monster", id: string) {
-  const cfg = aiSettings(s);
   const target = kind === "item" ? ITEMS[id] : MONSTERS[id];
   if (target?.img) return; // already drawn (or the player picked a picture)
   if (!target?.iconPrompt) throw new Error("Nothing to draw from.");
-  const models = cfg.iconModel ? [] : await listCheckpoints(cfg.comfyUrl);
-  const ckpt = cfg.iconModel || models.find((m) => familyOf(m) === "sd15") || models[0];
-  if (!ckpt) throw new Error("No ComfyUI model found.");
-  const monster = kind === "monster";
-  const img = await generateIcon(s, ckpt, iconPositive(s, ckpt, target.iconPrompt, monster), undefined, monster);
+  const { name: img } = await generateImage({ kind: kind === "item" ? "icon" : "monster", description: target.iconPrompt, style: aiSettings(s).style, written: true });
   // re-read: the player may have edited it while it was drawing
   if (kind === "item" && ITEMS[id]) dispatch({ type: "saveItem", item: { ...ITEMS[id], img } });
   if (kind === "monster" && MONSTERS[id]) dispatch({ type: "saveMonster", monster: { ...MONSTERS[id], img } });
-}
-
-/** Draws a finished icon prompt (from iconPositive, maybe edited) and stores the picture; returns its file name. */
-export async function generateIcon(s: GameState, ckpt: string, positive: string, seed = Math.floor(Math.random() * 1e9), monster = false) {
-  const cfg = aiSettings(s);
-  const p = profileFor(ckpt);
-  return run("icon", "Drawing the item iconâ€¦", async (onProgress, signal) => {
-    const b64 = await generate(cfg.comfyUrl, { ckpt, positive, negative: iconNegative(ckpt, monster), width: p.icon.w, height: p.icon.h, seed }, onProgress, signal);
-    const name = newImageName("icon");
-    await saveAiImage(name, b64);
-    return name;
-  });
 }

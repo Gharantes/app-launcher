@@ -14,7 +14,7 @@ const KEEP = 30;
 const FOLD_AFTER = 60;
 
 /** Settings that belong to each computer. */
-const LOCAL = ["comfyUrl", "launcher", "claudeVia", "claudeKey", "claudeModel"] as const satisfies (keyof AiSettings)[];
+const LOCAL = ["comfyUrl", "launcher", "claudeVia", "claudeKey", "claudeModel", "images", "cloudflare", "imageServer"] as const satisfies (keyof AiSettings)[];
 
 /** What the sync service keeps. */
 export interface Doc {

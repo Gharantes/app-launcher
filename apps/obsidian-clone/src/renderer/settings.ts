@@ -24,8 +24,6 @@ export async function textReady(): Promise<boolean> {
   return !(await problem(ai, ai.provider))
 }
 
-const IMAGE_SOURCES = { pollinations: 'Pollinations', cloudflare: 'Cloudflare Workers AI', openai: 'OpenAI-compatible' }
-
 // `claude --effort` levels; '' is Claude Code's default.
 const EFFORTS = { '': 'Default effort', low: 'Low effort', medium: 'Medium effort', high: 'High effort', xhigh: 'Extra high effort', max: 'Max effort' }
 const MODEL_TITLE = 'Claude model, always its latest version'
@@ -122,24 +120,4 @@ export function textPickers(onReady: (ready: boolean) => void): HTMLElement[] {
   }
   load()
   return [source, model, effort, apiModel]
-}
-
-// Compact image provider dropdown; changing it saves the choice to settings.
-export function imagePicker(): HTMLSelectElement {
-  const sel = select(IMAGE_SOURCES, 'pollinations', 'Where images are generated')
-  // Re-read on focus so changes made in the Settings dialog show up.
-  const load = async () => {
-    const { image } = await api.settings.get()
-    sel.value = image.provider
-    const o = [...sel.options].find((o) => o.value === 'cloudflare')!
-    o.disabled = !image.cloudflare.accountId || !image.cloudflare.apiToken
-    o.textContent = IMAGE_SOURCES.cloudflare + (o.disabled ? ' — not set up' : '')
-  }
-  sel.onfocus = load
-  sel.onchange = async () => {
-    const s = await api.settings.get()
-    await api.settings.set({ ...s, image: { ...s.image, provider: sel.value as Settings['image']['provider'] } })
-  }
-  load()
-  return sel
 }

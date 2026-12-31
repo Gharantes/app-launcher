@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { hostname } from 'node:os'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { startLauncher } from '../../../../shared/images/launcher.ts'
 import type { Settings } from '../renderer/api.ts'
 import * as archive from './archive.ts'
 import * as books from './books.ts'
@@ -240,7 +241,8 @@ function start() {
       emitAll,
       pickFiles: async (win, filter) => (await pick(win, ['openFile', 'multiSelections'], [filter])).map((file) => ({ name: basename(file), read: () => readFileSync(file) })),
       saveFile: (win, name, filter, data) => saveAs(win, name, filter, (file) => writeFileSync(file, data)),
-      claudeCode: (ai, what) => claudeCode(ai, home, workdir, what)
+      claudeCode: (ai, what) => claudeCode(ai, home, workdir, what),
+      startComfy: (launcher) => startLauncher(launcher, shell.openPath)
     }),
     ...ownCommands
   }

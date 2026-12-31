@@ -1,5 +1,6 @@
 import type { Book } from './api.ts'
-import { generateImage, pickImage } from './assets.ts'
+import { pickImage } from './assets.ts'
+import { generateImage } from './generateImage.tsx'
 import { h, showMenu } from './ui.ts'
 
 const { api } = window
@@ -114,7 +115,7 @@ export function createDetails(initial: Book, o: DetailsOpts) {
     if (name) await setCover(name)
   }
   const generate = async () => {
-    const path = await generateImage('Generate cover image', 768, 1024, `Book cover illustration for "${book.title}", no text`)
+    const path = await generateImage('Generate cover image', 'cover', `Book cover illustration for "${book.title}", no text`)
     if (!path) return
     await setCover(path)
     o.imagesChanged()

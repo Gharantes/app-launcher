@@ -55,6 +55,18 @@ test('the sync connection is shared once there is one', (t) => {
   assert.ok(s.sync.device, 'a device without a name gets one')
 })
 
+test("ComfyUI's settings are Habit RPG's, written only when changed here", (t) => {
+  const file = join(tempDir(t), 'shared.json')
+  const habit = () => JSON.parse(readFileSync(file, 'utf8')).apps['habit-rpg']
+  writeFileSync(file, '{}')
+  const s = openShared(file, own)
+  assert.equal(habit(), undefined)
+  saveShared(file, s, { ...s, image: { ...s.image, launcher: 'x.bat' } })
+  assert.deepEqual(habit(), { launcher: 'x.bat' })
+  const next = openShared(file, own)
+  assert.deepEqual([next.image.launcher, next.image.comfyUrl], ['x.bat', s.image.comfyUrl])
+})
+
 test('saving only touches what changed', (t) => {
   const file = join(tempDir(t), 'shared.json')
   writeFileSync(file, '{}')

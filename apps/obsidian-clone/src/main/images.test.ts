@@ -4,7 +4,6 @@ import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import * as books from './books.ts'
 import * as files from './files.ts'
-import { parseB64, parseCloudflare } from './imageApi.ts'
 import { add, createFolder, importImage, importInto, info, isImageName, isVideoName, kind, list, listAll, moveFolder, moveTo, parseRange, RANGE_CHUNK, readRange, remove, removeFolder, rename, resolveNames } from './images.ts'
 import { bytes, PNG, tempDir, testDb } from './testing.ts'
 
@@ -144,11 +143,4 @@ test('videos import and stream in ranges', () => {
   assert.deepEqual(range('bytes=-100'), [900, 999])
   assert.deepEqual(range('bytes=500-5000'), [500, 999])
   for (const bad of ['bytes=1000-', 'bytes=0-1,5-6', 'items=0-1', 'bytes=-', 'bytes=-0', 'bytes=5-2']) assert.equal(range(bad), null, bad)
-})
-
-test("reads image servers' answers", () => {
-  const png = Buffer.from(PNG)
-  assert.deepEqual(parseB64(JSON.stringify({ data: [{ b64_json: 'iVBORw==' }] })), png)
-  assert.throws(() => parseB64(JSON.stringify({ error: { message: 'no model loaded' } })), /^Error: no model loaded$/)
-  assert.deepEqual(parseCloudflare(JSON.stringify({ result: { image: 'iVBORw==' }, success: true, errors: [] })), png)
 })

@@ -77,6 +77,7 @@ Set up in Settings → AI Image Generation, and picked when you generate an imag
 | **Pollinations** (default) | Free, no key, no account | `image.pollinations.ai/prompt/…`. 1 image every 45 s per IP, small "pollinations.ai" watermark. Pollinations calls this endpoint "legacy", so it may go away. Keyed use (`gen.pollinations.ai`) spends "pollen" credits, so it's not in the app. |
 | **Cloudflare Workers AI** | Free up to 10,000 "neurons" a day (resets 00:00 UTC) | Needs a free Cloudflare account: account ID + an API token with *Workers AI* permission. Uses `@cf/black-forest-labs/flux-2-klein-4b` (about 104 neurons per 1024×768 image, so ~95 a day), no watermark, any size 256–1920 px. |
 | **stable-diffusion.cpp** `sd-server` (local) | Free, unlimited, offline | Pick *OpenAI-compatible server*, base URL `http://127.0.0.1:8080/v1`. Needs a model file (e.g. SD 1.5/SDXL/FLUX schnell GGUF) and a decent GPU or patience. |
+| **ComfyUI** (local) | Free, unlimited, offline | Set its address and the `.bat` that starts it, and pick the model when you generate an image. Not in the phone app. |
 | **LocalAI** (local) | Free | Same OpenAI `/v1/images/generations` API. |
 
 Checked and left out (2026-10-25):

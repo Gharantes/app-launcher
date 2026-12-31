@@ -41,7 +41,7 @@ Settings → Sync keeps the game the same on all your computers, through the sma
 
 - It syncs when the app starts or gets the focus, a few seconds after a change, every 5 minutes, and as you quit: the app may keep running for up to 20 seconds without a window.
 - Playing on two computers before they sync loses nothing: what you did on each is put in order and played again (`src/sync/merge.ts`). A daily done on both counts once; clicks on a no-limit one all count. What the combined game can't afford is not bought, and a quest continued on both keeps the steps that were taken first.
-- The Claude access, the ComfyUI address and its launcher stay on each computer.
+- The Claude access, and what generates images and how to reach it, stay on each computer.
 
 ## Release
 
@@ -57,6 +57,6 @@ GitHub runs the checks, builds the Windows and Linux installers and publishes th
 * `src/sprites/`: baked LPC sprite layers plus the runtime palette recolouring. `tools/bake_sprites.py` regenerates them.
 * `src/components/`: UI (Board, TaskEditor, HeroView, BattleView, StatusView, AnalyticsView, SettingsView…).
 * `src/sync/`: combines the saves of several computers (`merge.ts`) and decides when to sync (`run.ts`).
-* `electron/`: the desktop window (`main.js`) and what it can do on the computer (`backend.js`: saves, exports, images, Claude Code; `sync.js`: the sync service). Set `HABIT_RPG_DIR` to an empty folder to run it without touching your save.
+* `electron/`: the desktop window (`main.js`) and what it can do on the computer (`backend.js`: saves, exports, images, Claude Code; `sync.js`: the sync service). The build bundles it into `out/`, with the image generator from `../../shared/images`. Set `HABIT_RPG_DIR` to an empty folder to run it without touching your save.
 
 Sprite credits: see `CREDITS-SPRITES.md` (LPC artists, CC-BY-SA / GPL / OGA-BY).

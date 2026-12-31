@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ask } from "../ask";
 import { claudeReady } from "../ai/claude";
-import { aiSettings, useJob } from "../ai/jobs";
+import { JobBar } from "../../../../shared/images/ImageGenerator.tsx";
+import { running, useJob } from "../../../../shared/images/engine.ts";
+import { aiSettings } from "../ai/jobs";
 import { companionReply } from "../ai/quest";
 import { useAiImage } from "../ai/images";
 import { useGame } from "../context";
@@ -9,7 +11,7 @@ import { ITEMS, RARITY_COLOR, statLine } from "../data/items";
 import { MAX_ACTIVE_COMPANIONS, companionOutfitKey } from "../game";
 import { uid } from "../game";
 import type { Companion, Slot } from "../types";
-import { JobBar, RedrawModal } from "./AiHero";
+import { RedrawModal } from "./AiHero";
 import { SLOTS } from "./HeroView";
 import { ItemIcon } from "./ItemIcon";
 import { Modal } from "./ui";
@@ -22,7 +24,7 @@ export function CompanionsView() {
   const activeCount = list.filter((x) => x.active).length;
   return (
     <div className="companions-view">
-      <JobBar job={job} kind="companion" />
+      <JobBar job={job} />
       {list.length === 0 ? (
         <p className="empty">No companions yet. Characters you meet on quests may offer to join you.</p>
       ) : (
@@ -47,7 +49,7 @@ function CompanionCard({ comp, full }: { comp: Companion; full: boolean }) {
   const img = useAiImage(comp.image);
   const [open, setOpen] = useState(false);
   const [redraw, setRedraw] = useState(false);
-  const drawing = !!job && !job.done && !job.error;
+  const drawing = running(job);
   const stale = !!comp.image && comp.outfitKey !== companionOutfitKey(comp);
   const blocked = full && !comp.active;
 

@@ -467,7 +467,7 @@ export type Action =
   | { type: "companionChat"; id: string; chatId: string; text: string; reply: string }
   | { type: "deleteCompanionChat"; id: string; chatId: string }
   /** a finished companion picture for an outfit */
-  | { type: "companionImage"; id: string; outfitKey: string; image: string; prompt?: string; tags?: string; base?: Companion["base"] }
+  | { type: "companionImage"; id: string; outfitKey: string; image: string; prompt?: string; looks?: string; tags?: string; base?: Companion["base"] }
   | { type: "closeQuest"; at?: string }
   | { type: "saveMonster"; monster: Monster }
   | { type: "deleteMonster"; id: string }
@@ -1165,6 +1165,7 @@ export function reducer(state: GameState, action: Action): GameState {
       comp.image = action.image;
       comp.outfitKey = action.outfitKey;
       if (action.prompt) comp.lastPrompt = action.prompt;
+      if (action.looks) comp.looks = action.looks;
       if (action.tags) comp.tags = action.tags;
       if (action.base) comp.base = action.base;
       break;

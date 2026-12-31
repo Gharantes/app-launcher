@@ -2,9 +2,11 @@
 // generated images and Claude Code. Failures are thrown as errors whose message is shown to the player.
 import { execFile, spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, extname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { text } from "node:stream/consumers";
 import { promisify } from "node:util";
+import { imageCommands } from "../../../shared/images/background.ts";
+import { startLauncher } from "../../../shared/images/launcher.ts";
 import { openShared, readShared, saveShared } from "./shared.js";
 import { syncService } from "./sync.js";
 
@@ -68,12 +70,8 @@ export function backend({ dir, shared, installed, downloads, home, openPath }) {
         .sort((a, b) => b.time - a.time)
         .map((f) => f.name),
 
-    /** Starts ComfyUI through the player's launcher script, in a window of its own. */
-    async start_comfy({ script }) {
-      if (!/^\.(bat|cmd)$/i.test(extname(script)) || !existsSync(script)) throw new Error(`Launcher not found (needs a .bat): ${script}`);
-      const error = await openPath(script);
-      if (error) throw new Error(error);
-    },
+    /** Generating images, with the settings that the page sends. */
+    ...imageCommands(({ config }) => config, (script) => startLauncher(script, openPath)),
 
     /** Runs Claude Code headless with no tools (uses the logged-in Claude subscription); resolves to its reply. */
     async claude_code({ system, prompt, model }) {

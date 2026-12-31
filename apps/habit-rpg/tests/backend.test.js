@@ -45,10 +45,11 @@ test("exports can't leave the Downloads folder", (t) => {
 test("only a script that exists is started", async (t) => {
   const { dir, opened, b } = setup(t);
   const script = join(dir, "start me.bat");
-  await assert.rejects(b.start_comfy({ script }), /not found/);
+  const start = (launcher) => b.images_start_comfy({ config: { launcher } });
+  await assert.rejects(start(script), /not found/);
   writeFileSync(script, "");
-  await b.start_comfy({ script });
-  await assert.rejects(b.start_comfy({ script: join(dir, "save.exe") }), /not found/);
+  await start(script);
+  await assert.rejects(start(join(dir, "save.exe")), /not found/);
   assert.deepEqual(opened, [script]);
 });
 

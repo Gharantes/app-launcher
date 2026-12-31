@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ClaudeSettings } from '../../../../shared/ClaudeSettings.tsx'
 import { CloudflareSettings } from '../../../../shared/CloudflareSettings.tsx'
+import { ComfySettings } from '../../../../shared/ComfySettings.tsx'
 import { ImageServerSettings } from '../../../../shared/ImageServerSettings.tsx'
 import { PixivSettings } from '../../../../shared/PixivSettings.tsx'
 import { ProviderSettings } from '../../../../shared/ProviderSettings.tsx'
@@ -33,7 +34,7 @@ export async function openSettings(): Promise<void> {
 
 // What to save of the edited settings: trimmed, and with the address a provider can't be without.
 function toSave(s: Settings): Settings {
-  const { openai, cloudflare } = s.image
+  const { openai, cloudflare, comfyUrl, launcher } = s.image
   return {
     ...s,
     ai: {
@@ -46,6 +47,8 @@ function toSave(s: Settings): Settings {
     },
     image: {
       ...s.image,
+      comfyUrl: comfyUrl.trim(),
+      launcher: launcher.trim(),
       openai: { baseUrl: openai.baseUrl.trim(), model: openai.model.trim(), apiKey: openai.apiKey.trim() },
       cloudflare: { accountId: cloudflare.accountId.trim(), apiToken: cloudflare.apiToken.trim() }
     },
@@ -90,6 +93,8 @@ function Dialog({ saved, close }: { saved: Settings; close: () => void }) {
     ['AI Image Generation', [
       ['Pollinations', <p className="hint">Free, with no key or setup. Images get a small watermark. Choose the provider to use when you generate an image.</p>],
       ['Cloudflare', <CloudflareSettings value={s.image.cloudflare} onChange={setCloudflare} />],
+      // It runs on a computer.
+      ...(api.phone ? [] : [['ComfyUI', <ComfySettings value={s.image} onChange={(change) => setS((s) => ({ ...s, image: { ...s.image, ...change } }))} />] as [string, ReactNode]]),
       ['Image server', <ImageServerSettings value={s.image.openai} onChange={setOpenai} />]
     ]],
     ['Accounts', [

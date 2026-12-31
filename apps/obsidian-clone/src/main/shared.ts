@@ -8,6 +8,9 @@ import { parseSettings } from './settings.ts'
 
 const APP = 'obsidian-clone'
 
+// Where ComfyUI's settings are.
+const HABIT = 'habit-rpg'
+
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 // `over` on top of `base`, key by key.
@@ -38,12 +41,16 @@ const toShared = (s: Settings) => ({
   apps: { [APP]: { claudeModel: s.ai.claudeModel, imageServer: s.image.openai, pixiv: s.pixiv, reddit: s.reddit } }
 })
 
+// With what's in another app's section, which is only written once changed here: the defaults would hide theirs.
+const allShared = (s: Settings) => merge(toShared(s), { apps: { [HABIT]: { comfyUrl: s.image.comfyUrl, launcher: s.image.launcher } } })
+
 function fromShared(s: Settings, shared: any): Settings {
   const own = shared.apps?.[APP]
+  const comfy = shared.apps?.[HABIT]
   return parseSettings({
     ...s,
     ai: { ...s.ai, claudePath: shared.claude?.path, claudeModel: own?.claudeModel, apis: shared.apis },
-    image: { ...s.image, openai: own?.imageServer, cloudflare: shared.cloudflare },
+    image: { ...s.image, openai: own?.imageServer, cloudflare: shared.cloudflare, comfyUrl: comfy?.comfyUrl ?? s.image.comfyUrl, launcher: comfy?.launcher ?? s.image.launcher },
     pixiv: own?.pixiv,
     reddit: own?.reddit,
     // The device's name goes into the titles of copies, so it can't be empty.
@@ -83,7 +90,7 @@ export function openShared(file: string, s: Settings, installed?: { version: str
 
 // Puts what changed between two settings in the file, leaving the rest as other apps set it.
 export function saveShared(file: string, old: Settings, now: Settings) {
-  const change = changes(toShared(old), toShared(now))
+  const change = changes(allShared(old), allShared(now))
   const shared = change && read(file)
   if (shared) write(file, merge(shared, change))
 }

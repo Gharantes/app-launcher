@@ -1,6 +1,6 @@
 # Um componente para toda imagem de IA
 
-Plano, ainda sem código. Substitui a primeira proposta, em que cada app trazia suas próprias funções de escrever o prompt, desenhar e salvar.
+Construído em 2026-12-31. Substitui a primeira proposta, em que cada app trazia suas próprias funções de escrever o prompt, desenhar e salvar.
 
 ## Objetivo
 
@@ -55,7 +55,8 @@ Em termos de Angular:
 |---|---|---|
 | `kind` | `@Input()` | `icon`, `monster`, `character`, `illustration` ou `cover`. Define tamanho, enquadramento e regras do prompt |
 | `description` | `@Input()` | Texto inicial, que a pessoa pode editar |
-| `details` | `@Input()` | Fatos extras, como as roupas e armas do herói |
+| `details` | `@Input()` | Fatos extras, como o nome do item ou a idade do herói |
+| `gear` | `@Input()` | O que um personagem veste e segura |
 | `style` | `@Input()` | Estilo de arte configurado no app |
 | `memory` | `@Input()` | Aparência e seed da última imagem, para o personagem continuar parecido |
 | `showCurrent`, `current` | `@Input()` | Mostra o bloco "Current": `{showCurrent && <Current />}` equivale a `@if (showCurrent)` |
@@ -129,13 +130,14 @@ generateImage()   (sem tela) ───┘
 Os apps são programas separados: guardam as configurações em lugares diferentes e falam com a IA de texto de formas diferentes. Cada um se conecta **uma vez**, ao iniciar, e nunca em cada uso:
 
 ```ts
-connectImages({ settings, saveChoice, writeText, background })
+connectImages({ choice, saveChoice, canWrite, writeText, background, store })
 ```
 
 | Conexão | O que faz |
 |---|---|
-| `settings`, `saveChoice` | Lê endereços e quais fontes estão configuradas; guarda a última fonte e o modelo |
-| `writeText` | Manda um texto à IA que o app já usa. As instruções enviadas vêm do componente |
+| `choice`, `saveChoice` | Lê e guarda a última fonte e o modelo |
+| `store` | Opcional: guarda toda imagem desenhada, como a Galeria do Habit RPG |
+| `canWrite`, `writeText` | Diz se há IA de texto configurada e manda um texto à IA que o app já usa. As instruções enviadas vêm do componente |
 | `background` | Repassa pedidos ao processo de fundo do app, que roda o código compartilhado das quatro fontes: desenhar, progresso, cancelar e listar modelos. A página do Obsidian Clone é proibida de acessar outros endereços, até o ComfyUI, e não vê a chave do servidor de imagens |
 
 É como um `provideImages(...)` no `app.config.ts`: configura uma vez, e o componente funciona em qualquer tela.

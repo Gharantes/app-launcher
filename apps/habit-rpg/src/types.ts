@@ -1,6 +1,7 @@
 import type { ItemDef, ItemStats, Rarity } from "./data/items";
 import type { Monster } from "./data/monsters";
 import type { Entry } from "./game";
+import type { Choice, Kind } from "../../../shared/images/types.ts";
 export type Difficulty = "trivial" | "easy" | "medium" | "hard";
 export type Priority = "low" | "medium" | "high";
 
@@ -181,7 +182,7 @@ export interface AiLook {
   tags: string;
   /** what they wear in each slot when nothing is equipped */
   base: { top: string; bottom: string; shoes: string };
-  /** ComfyUI checkpoint used for the hero */
+  /** the ComfyUI checkpoint of older saves, until a source is chosen for characters */
   model: string;
   /** kept fixed so outfits stay close to each other */
   seed: number;
@@ -210,9 +211,15 @@ export interface AiSettings {
   /** instructions for each quest step; {style} and {maxSteps} are filled in */
   questStepPrompt: string;
   autoOnEquip: boolean;
-  /** draw items and monsters that quests create with ComfyUI, right away */
+  /** draw items and monsters that quests create, right away */
   drawQuestCreations?: boolean;
+  /** the icon model of older saves, until a source is chosen */
   iconModel: string;
+  /** the source and model last chosen for each kind of picture */
+  images?: Partial<Record<Kind, Choice>>;
+  cloudflare: { accountId: string; apiToken: string };
+  /** any server with OpenAI's image API */
+  imageServer: { baseUrl: string; model: string; apiKey: string };
 }
 
 export interface Settings {

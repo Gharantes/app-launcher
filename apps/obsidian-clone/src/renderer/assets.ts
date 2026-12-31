@@ -1,6 +1,6 @@
 import { movePath, parentOf } from './explorer.ts'
+import { generateImage } from './generateImage.tsx'
 import { isVideo, videoPreview } from './media.ts'
-import { imagePicker, textReady } from './settings.ts'
 import { imageTab } from './tabs.ts'
 import { ask, choose, h, modal, showMenu, type MenuItem } from './ui.ts'
 
@@ -70,95 +70,6 @@ export async function pickImage(book: string, title: string, current: string | n
     const body = images.length ? [filter, grid, none] : [h('p', { class: 'muted', textContent: 'This book has no images yet. Add some in the Assets panel, or generate them with AI.' })]
     const dlg = modal(title, body, [h('button', { textContent: 'Cancel', onclick: () => dlg.close() })], () => resolve(chosen))
     if (images.length) filter.focus()
-  })
-}
-
-// Asks for a description, which the text AI can write from an idea, and draws it. The picture is
-// shown first and only saved, into `folder`, with Save; resolves to its path, or null when discarded.
-export function generateImage(title: string, width: number, height: number, prompt = '', folder = ''): Promise<string | null> {
-  return new Promise((resolve) => {
-    let made: string | null = null
-    let drawn: Uint8Array<ArrayBuffer> | null = null
-    let closed = false
-    const job = crypto.randomUUID()
-    const input = h('textarea', { value: prompt, rows: 5, placeholder: 'Describe the image' })
-    const source = imagePicker()
-    const picture = h('img', { alt: 'Generated image', hidden: true })
-    const status = h('p', { class: 'hint', textContent: 'Takes about 10 seconds.' })
-    const say = (text: string, cls = 'hint') => {
-      status.className = cls
-      status.textContent = text
-    }
-    // Runs one step with the controls off, showing its error if it fails.
-    const step = async (text: string, run: () => Promise<void>) => {
-      const controls = [input, source, write, go, save]
-      if (go.disabled) return
-      for (const c of controls) c.disabled = true
-      say(text)
-      try {
-        await run()
-        say('')
-      } catch (e) {
-        say(String(e), 'error')
-      }
-      for (const c of controls) c.disabled = false
-      write.disabled = !canWrite
-    }
-    const typed = () => input.value.trim() || void input.focus()
-    const writePrompt = () => {
-      const idea = typed()
-      if (idea)
-        step('Writing the prompt…', async () => {
-          const text = await api.ai.imagePrompt(job, idea)
-          if (!text) throw 'The AI returned nothing.'
-          input.value = text
-        })
-    }
-    const draw = () => {
-      const text = typed()
-      if (text)
-        step('Drawing…', async () => {
-          const data = await api.images.generate(job, text, width, height)
-          if (closed) return
-          drawn = data
-          URL.revokeObjectURL(picture.src)
-          picture.src = URL.createObjectURL(new Blob([data]))
-          picture.hidden = save.hidden = false
-          go.textContent = 'Retry'
-          go.className = ''
-          cancel.textContent = 'Discard'
-        })
-    }
-    const keep = () =>
-      step('Saving…', async () => {
-        made = await api.images.drop(folder, new File([drawn!], `AI image ${Date.now()}`))
-        dlg.close()
-      })
-    const write = h('button', { textContent: '✨ Write prompt with AI', title: 'Turns your idea into a detailed prompt you can edit', onclick: writePrompt })
-    let canWrite = true
-    textReady().then((ready) => {
-      canWrite = ready
-      if (ready) return
-      write.disabled = true
-      write.title = "The text provider can't be used: pick another in the AI sidebar, or set it up in Settings"
-    })
-    const go = h('button', { class: 'primary', textContent: 'Generate', onclick: draw })
-    const save = h('button', { class: 'primary', textContent: 'Save', hidden: true, onclick: keep })
-    input.onkeydown = (k) => {
-      if (k.key !== 'Enter' || k.shiftKey) return
-      k.preventDefault()
-      draw()
-    }
-    const cancel = h('button', { textContent: 'Cancel', onclick: () => dlg.close() })
-    const dlg = modal(title, [input, write, h('label', { class: 'field' }, h('span', { textContent: 'Image source' }), source), picture, status], [cancel, go, save], () => {
-      closed = true
-      api.ai.cancel(job)
-      URL.revokeObjectURL(picture.src)
-      resolve(made)
-    })
-    dlg.box.classList.add('generate')
-    input.focus()
-    input.select()
   })
 }
 
@@ -338,7 +249,7 @@ export function createAssets(o: AssetsOpts) {
   }
 
   async function generateInto(folder: string) {
-    if (!(await generateImage('Generate image', 1024, 768, '', folder))) return
+    if (!(await generateImage('Generate image', 'illustration', '', folder))) return
     reveal(folder)
     load()
   }

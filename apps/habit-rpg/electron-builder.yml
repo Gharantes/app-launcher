@@ -5,7 +5,8 @@ directories:
   buildResources: icons
 files:
   - dist
-  - electron
+  - out
+  - electron/preload.cjs
   - icons/icon.png
   - package.json
 # electron-builder writes the update files (latest*.yml) that app-launcher reads.

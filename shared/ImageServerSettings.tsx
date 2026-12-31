@@ -2,11 +2,11 @@ import './settings.css'
 
 type Config = { baseUrl: string; apiKey: string; model: string }
 
-// The OpenAI-compatible server Obsidian Clone generates images with.
+// The OpenAI-compatible server that generates images.
 export function ImageServerSettings({ value, onChange }: { value: Config; onChange: (change: Partial<Config>) => void }) {
   return (
     <div className="shared-settings">
-      <p>Obsidian Clone can generate images with your own server, like stable-diffusion.cpp. To use it, choose “OpenAI-compatible” when you generate an image.</p>
+      <p>Obsidian Clone and Habit RPG can generate images with your own server, like stable-diffusion.cpp. To use it, choose “OpenAI-compatible” when you generate an image.</p>
       <label>
         <span>Address</span>
         <input value={value.baseUrl} placeholder="http://127.0.0.1:8080/v1" autoComplete="off" spellCheck={false} onChange={(ev) => onChange({ baseUrl: ev.target.value })} />

@@ -5,10 +5,11 @@ import { rankProgress } from "../src/data/world";
 import { MONSTERS, MONSTER_LIST } from "../src/data/monsters";
 import { ITEMS, craftable } from "../src/data/items";
 import { questContext } from "../src/ai/quest";
-import { DEFAULT_AI, aiSettings, companionPrompt, drawCreation, gearLooks } from "../src/ai/jobs";
+import { DEFAULT_AI, aiSettings, companionRequest, drawCreation, gearLooks, imageChoice } from "../src/ai/jobs";
+import { writePrompt } from "../../../shared/images/prompts";
 import { addDays, attrLevel, combatStats, companionOutfitKey, cron, gameToday, isDueOn, multipliers, reducer, skillLevel, xpToNext } from "../src/game";
 import { makeInitialState } from "../src/seed";
-import { OLD_STEP_PROMPT, normalize, serialize } from "../src/storage";
+import { OLD_STEP_PROMPT, normalize, serialize, serializeForExport } from "../src/storage";
 import { combine, firstDoc, readDoc, step, type Doc, type SyncAction } from "../src/sync/merge";
 import type { ActiveQuest, Daily, GameState, QuestEffect, Todo } from "../src/types";
 import { MAX_STEPS, QUEST_RANKS, checkChance, clampEffects, itemStatCap, monsterCap, statLevelOf } from "../src/quest/rules";
@@ -631,21 +632,30 @@ console.log("✓ all game-logic checks passed");
   console.log("✓ companions in quest context");
 }
 
-// ---- Companion picture prompt (no Claude: plain merge of looks + gear).
+// ---- Pictures: what the game asks of the shared generator, and what it gets.
 {
   const ps = structuredClone(quiet(s));
-  ps.settings.ai = { ...DEFAULT_AI, claudeVia: "api", claudeKey: "" };
+  ps.settings.ai = { ...DEFAULT_AI, iconModel: "old.safetensors" };
   const torso = Object.values(ITEMS).find((i) => i.slot === "torso")!;
   const comp = {
     id: "c", name: "Mira", active: true, personality: "p", looks: "tall woman, red braid", equipment: { torso: torso.id },
     tags: "", base: { top: "", bottom: "", shoes: "" }, seed: 1, image: null, outfitKey: null, gallery: {},
   };
-  const r = await companionPrompt(ps, comp, "someModel.safetensors");
-  assert.ok(r.positive.includes("red braid"), "looks in prompt");
-  assert.ok(r.positive.includes(gearLooks(ps, comp.equipment).torso!), "gear look in prompt");
-  assert.ok(r.tags.length > 0);
-  assert.ok(r.base.top.length > 0, "a base outfit is filled in");
-  console.log("✓ companion picture prompt");
+  const r = await writePrompt(companionRequest(ps, comp), { source: "comfyui", model: "someModel.safetensors" });
+  assert.ok(r.prompt.includes("red braid"), "looks in prompt");
+  assert.ok(r.prompt.includes(gearLooks(ps, comp.equipment).torso!), "gear look in prompt");
+  assert.ok(r.memory!.tags.length > 0);
+  assert.ok(r.memory!.base!.top.length > 0, "a base outfit is filled in");
+
+  assert.deepEqual(imageChoice(ps, "icon"), { source: "comfyui", model: "old.safetensors" }, "older saves keep their model");
+  ps.settings.ai.images = { icon: { source: "pollinations", model: "" } };
+  assert.equal(imageChoice(ps, "icon").source, "pollinations");
+  assert.equal(imageChoice(ps, "monster").source, "comfyui", "each kind has its own");
+
+  ps.settings.ai.cloudflare = { accountId: "a", apiToken: "secret" };
+  ps.settings.ai.imageServer = { baseUrl: "", model: "", apiKey: "secret" };
+  assert.ok(!serializeForExport(ps).includes("secret"), "exports hold no keys");
+  console.log("✓ pictures");
 }
 
 // ---- Review fixes: invite with a fight is dropped; invite on the final step can still be answered; deleting an item strips companions.
@@ -715,7 +725,7 @@ console.log("✓ all game-logic checks passed");
     const s0 = makeInitialState();
     s0.newGame = false;
     s0.lastCron = gameToday(s0.settings, noon);
-    s0.settings.ai = { ...DEFAULT_AI, claudeKey: "secret", comfyUrl: "http://a" };
+    s0.settings.ai = { ...DEFAULT_AI, claudeKey: "secret", comfyUrl: "http://a", cloudflare: { accountId: "", apiToken: "secret" } };
     change(s0);
     const a = new Computer(s0);
     a.do(noon, { type: "synced", sync: { id: "g", version: "" }, sent: [] });

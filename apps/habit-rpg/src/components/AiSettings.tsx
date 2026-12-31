@@ -1,17 +1,21 @@
+import { CloudflareSettings } from "../../../../shared/CloudflareSettings.tsx";
+import { ImageServerSettings } from "../../../../shared/ImageServerSettings.tsx";
+import { ComfyOffline } from "../../../../shared/images/ImageGenerator.tsx";
+import { useStatus } from "../../../../shared/images/engine.ts";
+import { profileFor } from "../../../../shared/images/profiles.ts";
 import { ask } from "../ask";
 import { CLAUDE_MODELS } from "../ai/claude";
 import { DEFAULT_AI, aiSettings } from "../ai/jobs";
-import { profileFor } from "../ai/profiles";
 import { share } from "../ai/shared";
-import { useComfy } from "../ai/useComfy";
 import { useGame } from "../context";
 import type { AiSettings } from "../types";
-import { ComfyOffline, ModelSelect } from "./AiHero";
+
+const trimmed = <T extends Record<string, string>>(o: T) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.trim()])) as T;
 
 export function AiSettingsCard() {
   const { state, dispatch } = useGame();
   const cfg = aiSettings(state);
-  const comfy = useComfy(cfg.comfyUrl);
+  const comfy = useStatus()?.comfy;
   const set = (p: Partial<AiSettings>) => {
     dispatch({ type: "updateSettings", patch: { ai: { ...cfg, ...p } } });
     share(p);
@@ -25,8 +29,8 @@ export function AiSettingsCard() {
   return (
     <>
       <section className="card span2">
-        <h3 className="card-title">🖌️ ComfyUI</h3>
-        <p className="hint">Pictures are drawn on this PC by ComfyUI.</p>
+        <h3 className="card-title">🖌️ Pictures</h3>
+        <p className="hint">You choose what draws a picture when you make one, and the next ones of its kind use the same. ComfyUI draws on this PC.</p>
         <div className="ai-grid">
           <div className="field">
             <label>ComfyUI address</label>
@@ -35,7 +39,7 @@ export function AiSettingsCard() {
               onChange={(e) => set({ comfyUrl: e.target.value })}
             />
             <span className="hint">
-              {comfy.alive === null
+              {!comfy
                 ? "Checking…"
                 : comfy.alive
                   ? `✅ Connected, ${comfy.models.length} model${comfy.models.length === 1 ? "" : "s"}: ${comfy.models.map((m) => profileFor(m).label.split(" (")[0]).join(", ") || "none yet"}`
@@ -48,23 +52,13 @@ export function AiSettingsCard() {
               value={cfg.launcher}
               onChange={(e) => set({ launcher: e.target.value })}
             />
-            {comfy.alive === false && (
-              <ComfyOffline url={cfg.comfyUrl} launcher={cfg.launcher} />
-            )}
+            {comfy && <ComfyOffline comfy={comfy} />}
           </div>
           <div className="field">
             <label>Art style (added to every picture)</label>
             <input
               value={cfg.style}
               onChange={(e) => set({ style: e.target.value })}
-            />
-          </div>
-          <div className="field">
-            <label>Default model for item icons</label>
-            <ModelSelect
-              models={comfy.models}
-              value={cfg.iconModel}
-              onChange={(iconModel) => set({ iconModel })}
             />
           </div>
         </div>
@@ -78,8 +72,18 @@ export function AiSettingsCard() {
         </label>
         <label className="toggle">
           <input type="checkbox" checked={!!cfg.drawQuestCreations} onChange={(e) => set({ drawQuestCreations: e.target.checked })} />
-          <span>Draw quest creations with ComfyUI</span>
+          <span>Draw quest creations automatically</span>
         </label>
+      </section>
+
+      <section className="card span2">
+        <h3 className="card-title">☁️ Cloudflare</h3>
+        <CloudflareSettings value={cfg.cloudflare} onChange={(change) => set({ cloudflare: trimmed({ ...cfg.cloudflare, ...change }) })} />
+      </section>
+
+      <section className="card span2">
+        <h3 className="card-title">🖥️ Image server</h3>
+        <ImageServerSettings value={cfg.imageServer} onChange={(change) => set({ imageServer: trimmed({ ...cfg.imageServer, ...change }) })} />
       </section>
 
       <section className="card span2">

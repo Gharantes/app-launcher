@@ -25,7 +25,7 @@ export type Section = {
   hint?: string;
   fields: Field[];
   /** A component from shared/ that draws all the fields instead, by the last part of their paths; see Settings.tsx. */
-  component?: "claude" | "cloudflare" | "imageServer";
+  component?: "claude" | "cloudflare" | "comfy" | "imageServer";
   /** Has ProviderSettings draw the fields, in the same way. */
   provider?: Provider;
   /** The section whose page this one is on, below it, instead of having its own. */
@@ -71,11 +71,8 @@ export const SECTIONS: Section[] = [
   {
     title: "ComfyUI",
     group: "AI Image Generation",
-    hint: "Habit RPG generates its pictures with it.",
-    fields: [
-      { path: habit("comfyUrl"), label: "Address", placeholder: "http://127.0.0.1:8188" },
-      { path: habit("launcher"), label: "Launcher (.bat)" },
-    ],
+    component: "comfy",
+    fields: [{ path: habit("comfyUrl") }, { path: habit("launcher") }],
   },
   {
     title: "Image server",

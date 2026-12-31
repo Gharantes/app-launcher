@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { ClaudeSettings } from "../../../../shared/ClaudeSettings.tsx";
 import { CloudflareSettings } from "../../../../shared/CloudflareSettings.tsx";
+import { ComfySettings } from "../../../../shared/ComfySettings.tsx";
 import { ImageServerSettings } from "../../../../shared/ImageServerSettings.tsx";
 import { PixivSettings } from "../../../../shared/PixivSettings.tsx";
 import { ProviderSettings } from "../../../../shared/ProviderSettings.tsx";
@@ -10,7 +11,7 @@ import { errorText, invoke, type Message } from "./api.ts";
 import { changesOf, getAt, SECTIONS, type Field, type Saved, type Section } from "./fields.ts";
 
 // By the `component` of a section.
-const PAGES = { claude: ClaudeSettings, cloudflare: CloudflareSettings, imageServer: ImageServerSettings };
+const PAGES = { claude: ClaudeSettings, cloudflare: CloudflareSettings, comfy: ComfySettings, imageServer: ImageServerSettings };
 // By the `component` of a field.
 const COMPONENTS = { pixiv: PixivSettings, reddit: RedditSettings };
 

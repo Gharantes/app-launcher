@@ -58,10 +58,14 @@ export function serialize(s: GameState): string {
   return JSON.stringify(rest);
 }
 
-/** For exports people might share: same as serialize, minus the Claude API key and the sync's bookkeeping. */
+/** For exports people might share: same as serialize, minus the API keys and the sync's bookkeeping. */
 export function serializeForExport(s: GameState): string {
   const copy = JSON.parse(serialize({ ...s, sync: undefined }));
-  if (copy.settings?.ai) copy.settings.ai.claudeKey = "";
+  if (copy.settings?.ai) {
+    copy.settings.ai.claudeKey = "";
+    delete copy.settings.ai.cloudflare;
+    delete copy.settings.ai.imageServer;
+  }
   return JSON.stringify(copy, null, 2);
 }
 

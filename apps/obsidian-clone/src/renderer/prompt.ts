@@ -38,8 +38,6 @@ export const LIBRARY_SYSTEM = `You are a writing assistant inside an app where p
 You can't see or change their books here. If they ask for that, tell them to open the book and ask there. Answer in plain text, in the user's language, without tags.`
 
 // For turning a short idea into an image prompt.
-export const IMAGE_SYSTEM = `You write prompts for an image generator. The user gives you an idea for a picture. Reply with one detailed prompt in English: subject, setting, composition, lighting, mood and style, in at most 80 words. Keep everything the user asked for. Reply with the prompt only, without quotes, tags or comments.`
-
 const head = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '\n[…]' : s)
 const tail = (s: string, n: number) => (s.length > n ? '[…]\n' + s.slice(-n) : s)
 

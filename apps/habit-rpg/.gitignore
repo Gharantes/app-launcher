@@ -1,5 +1,6 @@
 node_modules
 dist
+out
 release
 # What is left of the Tauri version, when switching from another branch
 /src-tauri/

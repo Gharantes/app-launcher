@@ -7,7 +7,7 @@ import { ItemManager } from "./components/ItemManager";
 import { MonsterManager } from "./components/MonsterManager";
 import { PopupLayer } from "./components/PopupLayer";
 import { AskHost } from "./ask";
-import { aiSettings } from "./ai/jobs";
+import { aiSettings, connectGame } from "./ai/jobs";
 import { openShared } from "./ai/shared";
 import { AiWatcher } from "./components/AiHero";
 import { CharacterCreation } from "./components/CharacterCreation";
@@ -29,6 +29,9 @@ import type { AiSettings } from "./types";
 export default function App() {
   const [state, send] = useReducer(step, undefined, makeInitialState);
   const dispatch = useCallback((action: SyncAction) => send({ id: crypto.randomUUID(), ts: Date.now(), action }), []);
+  const live = useRef(state);
+  live.current = state;
+  useState(() => connectGame(() => live.current, dispatch)); // once, before any screen draws
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());

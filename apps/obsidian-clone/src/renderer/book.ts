@@ -3,9 +3,10 @@ import { EditorState, type StateEffect } from '@codemirror/state'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import type { Book, Entry } from './api.ts'
 import { aiButton, createAi, takeChat } from './ai.ts'
-import { createAssets, createGallery, generateImage, IMAGE_ICON, pickImage } from './assets.ts'
+import { createAssets, createGallery, IMAGE_ICON, pickImage } from './assets.ts'
 import { createDetails, type DetailsOpts } from './details.ts'
 import { createExplorer, find, movePath } from './explorer.ts'
+import { generateImage } from './generateImage.tsx'
 import { livePreview } from './livePreview.ts'
 import { isVideo } from './media.ts'
 import { openSettings } from './SettingsDialog.tsx'
@@ -137,7 +138,7 @@ function createEditor(main: HTMLElement, pane: HTMLElement, book: string, o: Edi
       const note = current
       if (!isBookNote(note)) return alert('Open a note first: the image is added at its cursor.')
       const end = view.state.selection.main.to
-      const path = await generateImage('Generate image', 1024, 768)
+      const path = await generateImage('Generate image', 'illustration')
       if (!path) return
       o.details.imagesChanged()
       // Another tab may have been opened with the keyboard meanwhile.

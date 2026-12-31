@@ -1,17 +1,17 @@
 import { ask } from "../ask";
-import { useMemo, useState } from "react";
-import { claudeReady, expandItem, suggestDescriptions, suggestIconIdeas, type DescriptionOption } from "../ai/claude";
+import { useMemo, useRef, useState } from "react";
+import { ImageGenerator } from "../../../../shared/images/ImageGenerator.tsx";
+import { errorText, type GeneratedImage } from "../../../../shared/images/engine.ts";
+import { claudeReady, hintOf, nameItem, suggestDescriptions, type DescriptionOption } from "../ai/claude";
 import { newImageName, saveAiImage, useAiImage } from "../ai/images";
-import { aiSettings, generateIcon, iconNegative, iconPositive, useJob } from "../ai/jobs";
+import { aiSettings } from "../ai/jobs";
 import { LOOKS } from "../ai/looks";
-import { familyOf } from "../ai/profiles";
-import { useComfy } from "../ai/useComfy";
 import { useGame } from "../context";
 import { ITEMS, ITEM_LIST, RARITY_COLOR, baseItem, isBuiltIn, isLive, marketMode, statLine, type ItemDef, type MarketMode, type Rarity, type Recipe } from "../data/items";
 import { RANKS } from "../data/world";
 import { newShopItem, uid } from "../game";
 import type { ShopItem, Slot } from "../types";
-import { ComfyOffline, JobBar, ModelSelect, WriteHelper } from "./AiHero";
+import { WriteHelper } from "./AiHero";
 import { Tabs } from "./Board";
 import { GalleryPicker } from "./GalleryView";
 import { ItemIcon } from "./ItemIcon";
@@ -556,8 +556,10 @@ function DescriptionHelper({ it, onPick, onClose }: { it: ItemDef; onPick: (o: D
   );
 }
 
-/** Click on the item's picture: your own image, an emoji, or one drawn with Claude + ComfyUI. */
-export function IconPicker({ it, patch, onClose, what }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onClose: () => void; what?: "monster" }) {
+/** Click on the item's picture: your own image, an emoji, or one drawn with AI. */
+export function IconPicker({ it, patch, onDrawn, onClose, what }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onDrawn?: (image: GeneratedImage) => void; onClose: () => void; what?: "monster" }) {
+  const { state } = useGame();
+  const current = useAiImage(it.img);
   const [tab, setTab] = useState<"picture" | "emoji" | "ai">("picture");
   const [err, setErr] = useState("");
   const upload = async (file: File | undefined) => {
@@ -595,22 +597,62 @@ export function IconPicker({ it, patch, onClose, what }: { it: ItemDef; patch: (
           <input autoFocus value={it.icon} maxLength={4} onChange={(e) => patch({ icon: e.target.value, img: undefined })} style={{ width: 70, textAlign: "center", fontSize: 24 }} />
         </div>
       )}
-      {tab === "ai" && <AiDraw it={it} patch={patch} onClose={onClose} what={what} />}
+      {tab === "ai" && (
+        <ImageGenerator
+          kind={what ?? "icon"}
+          description={it.iconPrompt ?? ""}
+          details={[it.name && `named "${it.name}"`, hintOf(thingOf(it, what))].filter(Boolean).join(", ")}
+          style={aiSettings(state).style}
+          showCurrent
+          current={current ?? (it.sprite ? <ItemIcon id={it.id} size={96} /> : <span style={{ fontSize: 64 }}>{it.icon || "—"}</span>)}
+          onSave={onDrawn ?? ((image) => patch({ img: image.name }))}
+          onClose={onClose}
+        />
+      )}
       {err && <p className="hint warn">{err}</p>}
     </Modal>
   );
 }
 
+const thingOf = (it: ItemDef, what?: "monster") => what ?? (it.kind === "equip" ? (it.slot ?? "torso") : it.kind);
+
 /** Left column: the icon; click it to upload, pick an emoji or draw one with AI. `what` = "monster" for the Monster Manager. */
 export function IconPanel({ it, patch, what }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; what?: "monster" }) {
   const [picking, setPicking] = useState(false);
+  const [filling, setFilling] = useState("");
+  const { state } = useGame();
   const preview = useAiImage(it.img);
+  const latest = useRef(it);
+  latest.current = it;
+
+  // the picture's description also fills in what's still empty
+  const drawn = async ({ name: img, description }: GeneratedImage) => {
+    const worn = it.kind === "equip" && !what;
+    patch({ img, ...(it.desc.trim() ? {} : { desc: description.trim() }) });
+    if (it.name.trim() && (!worn || it.look?.trim())) return;
+    const cfg = aiSettings(state);
+    if (!claudeReady(cfg)) {
+      if (worn && !it.look?.trim()) patch({ look: description });
+      return;
+    }
+    setFilling("Filling in the details…");
+    try {
+      const r = await nameItem(cfg, thingOf(it, what), it.name, description);
+      const now = latest.current; // typed in meanwhile
+      patch({ ...(now.name.trim() ? {} : { name: r.name }), ...(worn && !now.look?.trim() ? { look: r.look } : {}), icon: r.emoji || now.icon });
+      setFilling("");
+    } catch (e) {
+      setFilling(`Couldn't fill in the details: ${errorText(e)}`);
+    }
+  };
+
   return (
     <div className="forge-preview">
       <button className="forge-pick" onClick={() => setPicking(true)} title="Change the icon">
         {preview ? <img src={preview} alt="" /> : <span>{it.sprite ? <ItemIcon id={it.id} size={120} /> : <span style={{ fontSize: 72 }}>{it.icon || "＋"}</span>}</span>}
       </button>
-      {picking && <IconPicker it={it} patch={patch} what={what} onClose={() => setPicking(false)} />}
+      {picking && <IconPicker it={it} patch={patch} onDrawn={drawn} what={what} onClose={() => setPicking(false)} />}
+      {filling && <p className="hint">{filling}</p>}
       {it.img && (
         <button className="btn small ghost" onClick={() => patch({ img: undefined })}>
           Remove picture
@@ -619,137 +661,3 @@ export function IconPanel({ it, patch, what }: { it: ItemDef; patch: (p: Partial
     </div>
   );
 }
-
-function AiDraw({ it, patch, onClose, what: forWhat }: { it: ItemDef; patch: (p: Partial<ItemDef>) => void; onClose: () => void; what?: "monster" }) {
-  const { state } = useGame();
-  const cfg = aiSettings(state);
-  const comfy = useComfy(cfg.comfyUrl);
-  const job = useJob();
-  const [desc, setDesc] = useState(it.iconPrompt ?? "");
-  const [positive, setPositive] = useState("");
-  const [model, setModel] = useState(cfg.iconModel);
-  const [step, setStep] = useState<"" | "claude" | "draw">("");
-  const [err, setErr] = useState("");
-  const [helping, setHelping] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
-  const current = useAiImage(it.img);
-  const fresh = useAiImage(result);
-  const ckpt = model || comfy.models.find((m) => familyOf(m) === "sd15") || comfy.models[0] || "";
-  const busy = step !== "" || (!!job && !job.done && !job.error);
-  const what = forWhat ?? (it.kind === "equip" ? (it.slot ?? "torso") : it.kind);
-  const monster = forWhat === "monster";
-
-  // Claude turns the description into tags (filling in what's still empty); the full prompt is shown before drawing
-  const writePrompt = async () => {
-    setErr("");
-    let tags = desc;
-    if (claudeReady(cfg)) {
-      setStep("claude");
-      try {
-        const r = await expandItem(cfg, familyOf(ckpt), what, it.name, desc);
-        patch({
-          ...(it.name.trim() ? {} : { name: r.name }),
-          ...(it.desc.trim() ? {} : { desc: desc.trim() }),
-          ...(it.kind === "equip" && !it.look?.trim() ? { look: r.look } : {}),
-          icon: r.emoji || it.icon,
-        });
-        tags = r.icon;
-      } catch (e) {
-        setErr(e instanceof Error ? e.message : String(e));
-        return;
-      } finally {
-        setStep("");
-      }
-    } else if (it.kind === "equip" && !it.look?.trim()) patch({ look: desc });
-    setPositive(iconPositive(state, ckpt, tags, monster));
-  };
-
-  // the new picture waits here until Save; Retry/Discard leave it in the Gallery
-  const draw = async () => {
-    setErr("");
-    setStep("draw");
-    try {
-      setResult(await generateIcon(state, ckpt, positive, undefined, monster));
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setStep("");
-    }
-  };
-
-  return (
-    <div className="col-list">
-      <div className="redraw-pics">
-        <figure style={{ minHeight: 160 }}>
-          <figcaption>Current</figcaption>
-          {current ? <img src={current} alt="Current icon" /> : it.sprite ? <ItemIcon id={it.id} size={96} /> : <span style={{ fontSize: 64 }}>{it.icon || "—"}</span>}
-        </figure>
-        <figure style={{ minHeight: 160 }}>
-          <figcaption>New</figcaption>
-          {fresh ? <img src={fresh} alt="New icon" /> : <span className="hint">{step === "draw" ? "Drawing…" : "Press Draw"}</span>}
-        </figure>
-      </div>
-      <div className="field" style={{ width: "100%" }}>
-        <label>
-          Describe it{" "}
-          <button className="btn small ghost" onClick={() => setHelping(true)}>
-            ✨ Help me write it
-          </button>
-        </label>
-        <textarea rows={3} value={desc} onChange={(e) => (setDesc(e.target.value), setPositive(""))} placeholder="e.g. an oversized black hoodie with a silver moon print" />
-      </div>
-      {helping && (
-        <WriteHelper
-          label="What should the icon look like?"
-          initial={desc || it.name}
-          placeholder="e.g. a cute pink hoodie"
-          suggest={(c, idea) => suggestIconIdeas(c, forWhat ? { ...it, kind: forWhat } : it, idea)}
-          onPick={(d) => (setDesc(d), setPositive(""))}
-          onClose={() => setHelping(false)}
-        />
-      )}
-      <div className="field" style={{ width: "100%" }}>
-        <label>Icon model</label>
-        {/* the prompt's tag style and prefix depend on the model, so changing it means writing the prompt again */}
-        <ModelSelect models={comfy.models} value={ckpt} onChange={(m) => (setModel(m), setPositive(""))} />
-      </div>
-      {positive ? (
-        <div className="field" style={{ width: "100%" }}>
-          <label>Prompt sent to ComfyUI</label>
-          <textarea rows={6} value={positive} onChange={(e) => setPositive(e.target.value)} />
-          <span className="hint">
-            Negative prompt: <i>{iconNegative(ckpt, monster)}</i>
-          </span>
-        </div>
-      ) : null}
-      {positive ? (
-        <div className="row gap">
-          <button className="btn ghost grow" disabled={busy || !desc.trim() || !ckpt} onClick={writePrompt} title="Write the prompt again from the description">
-            {step === "claude" ? "Claude is writing…" : "✍️ Rewrite prompt"}
-          </button>
-          <button className={`btn grow ${result ? "" : "primary"}`} disabled={busy || !comfy.alive || !positive.trim()} onClick={draw} title={result ? "Draw again with a new seed; the last one stays in your Gallery" : ""}>
-            {step === "draw" ? "Drawing…" : result ? "🎲 Retry" : "🎨 Draw"}
-          </button>
-        </div>
-      ) : (
-        <button className="btn primary" style={{ width: "100%" }} disabled={busy || !desc.trim() || !ckpt} onClick={writePrompt}>
-          {step === "claude" ? "Claude is writing the prompt…" : "✍️ Write the prompt"}
-        </button>
-      )}
-      {result && (
-        <div className="row gap">
-          <button className="btn ghost grow" disabled={busy} onClick={onClose} title="The picture stays in your Gallery">
-            Discard
-          </button>
-          <button className="btn primary grow" disabled={busy} onClick={() => (patch({ img: result }), onClose())}>
-            Save
-          </button>
-        </div>
-      )}
-      <JobBar job={job} kind="icon" />
-      {err && <p className="hint warn">{err}</p>}
-      {comfy.alive === false && <ComfyOffline url={cfg.comfyUrl} launcher={cfg.launcher} />}
-    </div>
-  );
-}
-

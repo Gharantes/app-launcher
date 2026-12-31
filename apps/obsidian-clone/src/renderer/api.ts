@@ -1,5 +1,6 @@
+import type { Choice, Kind } from '../../../../shared/images/types.ts'
 import { holdable } from './hold.ts'
-import { buildPrompt, IMAGE_SYSTEM, LIBRARY_SYSTEM, mentioned, outline, SYSTEM, type AiRequest, type Turn } from './prompt.ts'
+import { buildPrompt, LIBRARY_SYSTEM, mentioned, outline, SYSTEM, type AiRequest, type Turn } from './prompt.ts'
 
 // From src/main/preload.cjs, or src/phone/page.ts, which has all of these.
 declare const backend: {
@@ -49,8 +50,14 @@ export type Settings = {
   }
   image: {
     // Pollinations is free with no key; Cloudflare Workers AI is free up to a daily allowance;
-    // "openai" is any /images/generations server (stable-diffusion.cpp, LocalAI, ...).
-    provider: 'pollinations' | 'cloudflare' | 'openai'
+    // "openai" is any /images/generations server (stable-diffusion.cpp, LocalAI, ...). It's what
+    // draws the kinds of image that aren't in `choices` yet.
+    provider: Choice['source']
+    // The source and model last chosen for each kind.
+    choices: Partial<Record<Kind, Choice>>
+    // ComfyUI's address and the .bat that starts it.
+    comfyUrl: string
+    launcher: string
     openai: ApiConfig
     cloudflare: { accountId: string; apiToken: string }
   }
@@ -171,17 +178,21 @@ async function generate(id: string, req: AiRequest): Promise<string | null> {
   }
 }
 
-// Has the text AI turn an idea into an image prompt. Rejects with a message; cancelled with ai.cancel(id).
-async function imagePrompt(id: string, idea: string): Promise<string> {
+// Has the text AI answer once; rejects with a message.
+async function write(system: string, prompt: string, signal: AbortSignal): Promise<string> {
+  const id = crypto.randomUUID()
+  const cancel = () => void invoke('ai_cancel', { id })
   let text = ''
   const off = backend.on('ai-chunk', ([from, piece]) => {
     if (from === id) text += piece
   })
+  signal.addEventListener('abort', cancel)
   try {
-    const error = await invoke<string | null>('ai_generate', { id, prompt: idea, system: IMAGE_SYSTEM })
+    const error = await invoke<string | null>('ai_generate', { id, prompt, system })
     if (error) throw error
     return text.trim()
   } finally {
+    signal.removeEventListener('abort', cancel)
     off()
   }
 }
@@ -190,10 +201,8 @@ async function imagePrompt(id: string, idea: string): Promise<string> {
 // level) and embedded in notes as ![[path]]. Names are unique within a folder only; moving or
 // renaming an image or folder updates the notes and cover that point at it.
 const images = {
-  // Resolves to the picture's bytes, not saved anywhere (see drop); rejects with a message.
-  // Cancelled with ai.cancel(id).
-  generate: (id: string, prompt: string, width: number, height: number): Promise<Uint8Array<ArrayBuffer>> =>
-    invoke('image_generate', { id, prompt, width, height }),
+  // Calls one of the commands in shared/images/background.ts.
+  background: (command: string, args: object): Promise<any> => invoke(command, args),
   // `images` are [name, folder] pairs; '' is the top level.
   list: (): Promise<{ folders: string[]; images: [string, string][] }> => invoke('image_list'),
   // Every book's [name, folder] pairs, by book id; books without images aren't there.
@@ -281,7 +290,7 @@ export const api = {
   },
   ai: {
     generate,
-    imagePrompt,
+    write,
     chats,
     cancel: (id: string): Promise<void> => invoke('ai_cancel', { id }),
     onChunk: (cb: (id: string, text: string) => void) => void backend.on('ai-chunk', ([id, text]) => cb(id, text)),

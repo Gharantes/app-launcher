@@ -21,6 +21,15 @@ export async function saveAiImage(name: string, base64: string): Promise<void> {
   cache.set(name, `data:image/png;base64,${base64}`); // browser dev mode: memory only
 }
 
+export function toBase64(data: Uint8Array<ArrayBuffer>): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1] ?? "");
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(new Blob([data]));
+  });
+}
+
 export async function loadAiImage(name: string): Promise<string | null> {
   const hit = cache.get(name);
   if (hit) return hit;
