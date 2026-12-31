@@ -7,9 +7,10 @@
 - [SmartGit Clone](apps/smartgit-clone): Git client
 - [Collection](apps/collection): organizes your game collection, in Portuguese
 - [Sync service](sync-server): keeps Obsidian Clone and Habit RPG the same on all your computers
+- [Shared](shared): settings pages used by several apps
 - [Scripts](scripts): the tool that releases the apps
 
-Each is its own npm project: run `npm install` and the commands in its README inside its folder. SmartGit Clone uses pnpm instead; see its README.
+Each app is its own npm project: run `npm install` and the commands in its README inside its folder. SmartGit Clone uses pnpm instead; see its README.
 
 ## Releases
 

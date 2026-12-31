@@ -1,4 +1,8 @@
+import { redditSettings } from "../../../../shared/reddit-settings.ts";
 import { changesOf, getAt, SECTIONS } from "./fields.js";
+
+// Settings drawn the same in other apps, by the `component` of a field.
+const COMPONENTS = { reddit: redditSettings };
 
 /** Calls a command of backend.js; rejects with its error. */
 async function invoke(command, args) {
@@ -86,7 +90,7 @@ function card({ id, name, about, self, fixed }) {
   };
   open.onclick = () => invoke("open", { id }).then(() => say(""), (e) => say(`Couldn't open it: ${e.message}`, true));
 
-  c.el = h("section", { className: "card" }, h("img", { src: `icons/${id}.png`, alt: "" }), h("div", {}, h("h2", { textContent: name }), h("p", { className: "hint", textContent: fixed ? `${about}. Only an installed copy can update itself.` : self ? `${about}. Updating restarts it.` : about }), version, progress, message), h("div", { className: "buttons" }, install, open));
+  c.el = h("section", { className: "card" }, h("img", { src: new URL(`./icons/${id}.png`, import.meta.url).href, alt: "" }), h("div", {}, h("h2", { textContent: name }), h("p", { className: "hint", textContent: fixed ? `${about}. Only an installed copy can update itself.` : self ? `${about}. Updating restarts it.` : about }), version, progress, message), h("div", { className: "buttons" }, install, open));
   return c;
 }
 
@@ -120,6 +124,10 @@ const collect = () => changesOf(saved, SECTIONS.map(({ fields }, i) => ({ fields
 /** A field's row, and what reads its value (undefined while it isn't set). */
 function field(f) {
   const value = getAt(saved, f.path) ?? f.initial;
+  if (f.component) {
+    const { el, value: read } = COMPONENTS[f.component](value ?? "");
+    return { row: el, read };
+  }
   let input;
   let read;
   if (f.options) {

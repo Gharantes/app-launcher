@@ -71,6 +71,7 @@ const PROVIDERS = [
 const obsidian = (...path) => ["apps", "obsidian-clone", ...path];
 const habit = (...path) => ["apps", "habit-rpg", ...path];
 
+// `component` names one of page.js that draws the field instead.
 // `initial` is saved along with any change to its section, as the app needs the whole provider.
 export const SECTIONS = [
   {
@@ -131,8 +132,7 @@ export const SECTIONS = [
   {
     title: "Reddit",
     group: "Accounts",
-    hint: "Obsidian Clone needs it to download images from Reddit posts.",
-    fields: [{ path: obsidian("reddit", "session"), label: "Session", secret: true, placeholder: "reddit_session cookie" }],
+    fields: [{ path: obsidian("reddit", "session"), component: "reddit" }],
   },
 ];
 

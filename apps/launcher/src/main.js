@@ -8,7 +8,7 @@ import { backend, start as startProgram } from "./backend.js";
 const dir = process.env.APP_LAUNCHER_DIR || join(app.getPath("appData"), "app-launcher");
 app.setPath("userData", join(dir, "browser")); // Chromium's own files
 
-const page = join(import.meta.dirname, "page/index.html");
+const page = join(import.meta.dirname, "../dist/index.html");
 const PAGE = pathToFileURL(page).href;
 
 // Only an installed copy can update itself; on Linux that is the AppImage.

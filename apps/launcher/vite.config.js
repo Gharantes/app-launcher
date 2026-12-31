@@ -1,0 +1,10 @@
+import { defineConfig } from "vite";
+
+// The page, built into dist/. Its paths are relative, as the window opens it as a file.
+export default defineConfig({
+  root: "src/page",
+  base: "./",
+  clearScreen: false,
+  // Icons stay files: the page's policy blocks inlined ones.
+  build: { outDir: "../../dist", emptyOutDir: true, target: "esnext", assetsInlineLimit: 0 },
+});

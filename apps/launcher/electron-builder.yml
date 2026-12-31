@@ -4,7 +4,9 @@ directories:
   output: release
   buildResources: icons
 files:
+  - dist
   - src
+  - "!src/page"
   - icons/icon.png
   - package.json
 # Makes electron-builder write the update files, which the launcher reads to update itself.

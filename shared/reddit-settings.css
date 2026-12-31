@@ -1,0 +1,6 @@
+.reddit-settings { display: grid; gap: 12px; }
+.reddit-settings p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.reddit-settings label { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 12px; }
+@media (max-width: 600px) {
+  .reddit-settings label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}

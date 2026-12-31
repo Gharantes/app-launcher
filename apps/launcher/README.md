@@ -16,7 +16,7 @@ Needs Node 24 or newer.
 
 ```sh
 npm install
-npm run dev      # run the app
+npm run dev      # build the page and run the app
 npm test
 npm run build    # an installer for this system, in release/
 ```
