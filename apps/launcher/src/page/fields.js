@@ -75,7 +75,6 @@ const habit = (...path) => ["apps", "habit-rpg", ...path];
 export const SECTIONS = [
   {
     title: "Claude",
-    open: true,
     fields: [
       { path: ["claude", "via"], label: "Habit RPG reaches Claude with", options: { code: "My Claude subscription (Claude Code)", api: "API key" }, hint: "Obsidian Clone always uses the subscription." },
       { path: ["claude", "path"], label: "Claude Code executable", placeholder: "Found automatically" },

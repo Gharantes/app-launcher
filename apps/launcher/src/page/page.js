@@ -142,21 +142,30 @@ const result = h("p", { role: "status" });
 const save = h("button", { className: "primary", textContent: "Save", type: "submit" });
 const updateSave = () => (save.disabled = !Object.keys(collect()).length);
 
+// The sidebar: a button for each section, under the heading of its group.
+let current = 0;
+const links = SECTIONS.map((s, i) => h("button", { textContent: s.title, onclick: () => showSection(i) }));
+document.querySelector("#settings aside").append(
+  ...SECTIONS.flatMap(({ group }, i) => (group && group !== SECTIONS[i - 1]?.group ? [h("h2", { textContent: group }), links[i]] : [links[i]])),
+);
+
+/** Shows one section. The others stay in the form, with their unsaved edits. */
+function showSection(index) {
+  current = index;
+  links.forEach((link, i) => (link.ariaCurrent = i === index ? "page" : null));
+  form.querySelectorAll("section").forEach((el, i) => (el.hidden = i !== index));
+  scrollTo(0, 0);
+}
+
 function showSettings() {
-  const opened = new Set([...form.querySelectorAll("details[open]")].map((d) => d.dataset.title));
-  const first = !inputs.length;
   inputs = [];
-  let group;
-  const body = SECTIONS.flatMap((s) => {
+  const body = SECTIONS.map((s) => {
     const rows = s.fields.map(field);
     inputs.push(rows.map((r) => r.read));
-    const el = h("details", { open: first ? !!s.open : opened.has(s.title) }, h("summary", { textContent: s.title }), s.hint && h("p", { className: "hint", textContent: s.hint }), ...rows.map((r) => r.row));
-    el.dataset.title = s.title;
-    const heading = s.group !== group && s.group && h("h2", { textContent: s.group });
-    group = s.group;
-    return heading ? [heading, el] : [el];
+    return h("section", {}, h("h2", { textContent: s.title }), s.hint && h("p", { className: "hint", textContent: s.hint }), ...rows.map((r) => r.row));
   });
   form.replaceChildren(...body, h("footer", {}, result, save));
+  showSection(current);
   updateSave();
 }
 

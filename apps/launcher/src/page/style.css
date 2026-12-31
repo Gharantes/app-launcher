@@ -22,8 +22,7 @@ h2 { font-size: 16px; margin: 0; }
 p { margin: 4px 0 0; }
 p:empty { display: none; }
 header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.card, details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-details { margin-bottom: 8px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 #apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; padding-bottom: 24px; }
 .card { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px 16px 16px; text-align: center; }
 .card img { width: 112px; height: 112px; }
@@ -33,9 +32,16 @@ details { margin-bottom: 8px; }
 progress { width: 100%; margin-top: 8px; accent-color: var(--accent); }
 .hint { color: var(--muted); font-size: 13px; }
 .error { color: var(--error); overflow-wrap: anywhere; }
-form > h2 { margin: 20px 0 8px; }
-summary { padding: 10px 16px; cursor: pointer; font-weight: 600; }
-details > :not(summary) { margin: 0 16px 12px; }
+#settings { display: flex; max-width: none; padding: 0; }
+aside { position: sticky; top: 0; flex: none; width: 220px; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 24px 8px; border-right: 1px solid var(--line); }
+aside h1 { margin: 0 10px 12px; }
+aside h2 { margin: 16px 10px 4px; color: var(--muted); font-size: 13px; }
+aside button { flex: none; background: none; border-color: transparent; text-align: left; white-space: normal; }
+aside button:hover, aside button[aria-current] { background: var(--panel); }
+aside button[aria-current] { font-weight: 600; }
+form { flex: 1; min-width: 0; max-width: 760px; margin: 0 auto; padding: 24px 24px 0; }
+form h2 { font-size: 20px; }
+section > .field, section > .hint { margin-top: 12px; }
 label { display: grid; grid-template-columns: 220px 1fr; align-items: center; gap: 12px; }
 .field .hint { margin-left: 232px; }
 input, select, button { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-width: 0; }
@@ -46,7 +52,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 a { color: var(--accent); }
 footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 12px 0; background: var(--bg); }
 footer p { margin: 0; }
-@media (max-width: 640px) {
+footer button { flex: none; }
+@media (max-width: 800px) {
   label { grid-template-columns: 1fr; gap: 4px; }
   .field .hint { margin-left: 0; }
 }
