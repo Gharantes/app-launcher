@@ -2,7 +2,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { backend } from "./backend.js";
+import { backend, start as startProgram } from "./backend.js";
 
 // APP_LAUNCHER_DIR keeps tests away from the real settings.
 const dir = process.env.APP_LAUNCHER_DIR || join(app.getPath("appData"), "app-launcher");
@@ -10,6 +10,18 @@ app.setPath("userData", join(dir, "browser")); // Chromium's own files
 
 const page = join(import.meta.dirname, "page/index.html");
 const PAGE = pathToFileURL(page).href;
+
+// Only an installed copy can update itself; on Linux that is the AppImage.
+const path = process.platform === "linux" ? process.env.APPIMAGE : app.getPath("exe");
+const self = app.isPackaged && path && {
+  version: app.getVersion(),
+  path,
+  async restart(program, args) {
+    await startProgram(program, args);
+    app.releaseSingleInstanceLock(); // or the new version would exit, finding this one open
+    app.quit();
+  },
+};
 
 function start() {
   Menu.setApplicationMenu(null);
@@ -25,6 +37,7 @@ function start() {
   const commands = backend({
     dir,
     programs: join(process.env.LOCALAPPDATA ?? "", "Programs"),
+    self,
     onProgress(id, value) {
       if (win.isDestroyed()) return;
       win.webContents.send("progress", id, value);

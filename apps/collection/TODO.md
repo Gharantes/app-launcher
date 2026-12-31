@@ -8,6 +8,7 @@ Ideias já discutidas. Antes de sugerir algo novo, conferir aqui para não repet
 
 ## Feito
 
+- Aparece no App Launcher, que instala e atualiza o app; ao abrir, conta a ele a versão instalada (`electron/shared.js`)
 - Setup Tauri 2 + React + TypeScript + Vite + SQLite, igual ao price-tracker-v2
 - Troca do Tauri pelo Electron, como os outros apps: mesma pasta de dados e mesmo banco; as preferências (e a chave da gg.deals) vêm do WebView2 na primeira abertura; só uma cópia do app por vez
 - Listas (um jogo em várias), nota de 0 a 10

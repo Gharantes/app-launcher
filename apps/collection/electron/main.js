@@ -8,6 +8,7 @@ import { openDb } from "./db.js";
 import { launch } from "./launch.js";
 import { copyOldPrefs, moveOldPrefs } from "./oldPrefs.js";
 import { saves } from "./saves.js";
+import { shareInstalled } from "./shared.js";
 import { update } from "./update.js";
 
 const ID = "com.gharantes.collection";
@@ -113,6 +114,10 @@ async function servePage(request) {
 }
 
 async function start(oldPrefs) {
+  if (app.isPackaged) {
+    const launcher = process.env.APP_LAUNCHER_DIR || join(app.getPath("appData"), "app-launcher");
+    shareInstalled(join(launcher, "shared.json"), { version: app.getVersion(), path: process.env.APPIMAGE || app.getPath("exe") });
+  }
   if (process.platform !== "darwin") Menu.setApplicationMenu(null); // no macOS é ele que faz copiar e colar funcionar
   nativeTheme.themeSource = "dark";
   protocol.handle("app", servePage);

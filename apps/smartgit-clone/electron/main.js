@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { listen } from "./askpass.js";
 import { backend } from "./backend.js";
+import { shareInstalled } from "./shared.js";
 
 const PAGE = (!app.isPackaged && process.env.DEV_URL) || "app://localhost/";
 
@@ -57,6 +58,10 @@ async function servePage(request) {
 }
 
 async function start() {
+  if (app.isPackaged) {
+    const launcher = process.env.APP_LAUNCHER_DIR || join(app.getPath("appData"), "app-launcher");
+    shareInstalled(join(launcher, "shared.json"), { version: app.getVersion(), path: process.env.APPIMAGE || app.getPath("exe") });
+  }
   if (process.platform !== "darwin") Menu.setApplicationMenu(null); // macOS needs it for copy and paste
   protocol.handle("app", servePage);
   await createWindow();

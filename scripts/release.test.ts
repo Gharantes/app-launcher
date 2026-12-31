@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { APPS, summarize, updateFiles, versionProblem, type Job } from './release.ts'
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -8,7 +8,9 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 test('the app list matches the apps and the workflow', () => {
   for (const [folder, { id }] of Object.entries(APPS)) {
     assert.equal(JSON.parse(read(`apps/${folder}/package.json`)).name, id)
-    assert.ok(readdirSync(new URL(`../apps/${folder}`, import.meta.url)).includes('package-lock.json'), folder)
+    // The one app that release.yml installs with pnpm.
+    const lockfile = folder === 'smartgit-clone' ? 'pnpm-lock.yaml' : 'package-lock.json'
+    assert.ok(existsSync(new URL(`../apps/${folder}/${lockfile}`, import.meta.url)), folder)
   }
   const options = read('.github/workflows/release.yml').match(/type: choice\s+options: \[(.*)\]/)![1]
   assert.deepEqual(options.split(', '), Object.keys(APPS))

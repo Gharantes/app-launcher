@@ -59,6 +59,33 @@ test("an app is installed, updated in place, and kept when a download is damaged
   await assert.rejects(b.open({ id: "habit-rpg" }), /not installed/);
 });
 
+test("the launcher updates itself and restarts, and nothing else installs meanwhile", async (t) => {
+  const dir = tempDir(t);
+  const server = createServer((req, res) => {
+    if (!req.url.startsWith("/Gharantes/app-launcher/releases/download/app-launcher-latest/")) return res.writeHead(404).end();
+    res.end(req.url.endsWith(".yml") ? `version: 2.0.0\npath: app\nsha512: ${createHash("sha512").update("new").digest("base64")}\n` : "new");
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => server.close());
+  const path = join(dir, "App Launcher.AppImage");
+  writeFileSync(path, "old");
+  const started = [];
+  const self = { version: "1.0.0", path, restart: async (program, args) => started.push([program, args, readFileSync(program, "utf8")]) };
+  const b = backend({ dir, programs: dir, self, github: `http://127.0.0.1:${server.address().port}` });
+
+  assert.deepEqual(b.apps().at(-1).installed, { version: "1.0.0", path });
+  assert.equal(await b.latest({ id: "app-launcher" }), "2.0.0");
+  const update = b.install({ id: "app-launcher" });
+  await assert.rejects(b.install({ id: "habit-rpg" }), /Wait/);
+  await update;
+  const setup = join(dir, "app-launcher-setup.exe");
+  assert.deepEqual(started, [process.platform === "win32" ? [setup, ["--updated", "/S", "--force-run"], "new"] : [path, [], "new"]]);
+
+  // The next start removes the installer, and a copy run from source isn't offered updates.
+  assert.ok(!backend({ dir, programs: dir }).apps().some((a) => a.self));
+  assert.ok(!readdirSync(dir).some((name) => name.endsWith(".exe")));
+});
+
 test("saving keeps what others wrote, and a damaged file is left alone", (t) => {
   const dir = tempDir(t);
   const file = join(dir, "shared.json");

@@ -1,7 +1,7 @@
 // Opens the release page in the browser. Usage: npm run release
 import { exec, execFile, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
@@ -86,7 +86,8 @@ const usedVersions = (apps: Awaited<ReturnType<typeof getStatus>>['apps'], folde
   apps.find((a) => a.folder === folder)?.previous.map((p) => p.version) ?? []
 
 async function commitVersion(folder: string, version: string) {
-  const files = ['package.json', 'package-lock.json'].map((file) => `apps/${folder}/${file}`)
+  // pnpm's lockfile doesn't hold the version.
+  const files = ['package.json', 'package-lock.json'].map((file) => `apps/${folder}/${file}`).filter((file) => existsSync(file))
   try {
     await promisify(exec)(`npm version ${version} --no-git-tag-version --allow-same-version`, { cwd: `apps/${folder}` })
     if (await run('git', 'status', '--porcelain')) {

@@ -7,7 +7,10 @@ files:
   - src
   - icons/icon.png
   - package.json
-publish: null
+# Makes electron-builder write the update files, which the launcher reads to update itself.
+publish:
+  provider: generic
+  url: https://github.com/Gharantes/app-launcher/releases/download/app-launcher-latest
 win:
   target: nsis
   artifactName: app-launcher-${version}-setup.${ext}

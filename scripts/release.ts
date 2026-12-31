@@ -16,6 +16,7 @@ export const APPS: Record<string, App> = {
   launcher: { name: 'App Launcher', id: 'app-launcher', platforms: ['both'] },
   'mochi-clone': { name: 'Mochi Clone', id: 'mochi-clone', platforms: ['both', 'linux', 'windows'] },
   'obsidian-clone': { name: 'Obsidian Clone', id: 'obsidian-clone', platforms: ['both', 'linux', 'windows'] },
+  'smartgit-clone': { name: 'SmartGit Clone', id: 'smartgit-clone', platforms: ['both', 'linux', 'windows'] },
 }
 
 export interface Job {

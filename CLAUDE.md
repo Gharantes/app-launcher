@@ -2,25 +2,25 @@
 
 Each folder is its own npm project, with its own lockfile: run `npm` commands inside it. There are no npm workspaces. `apps/smartgit-clone` uses `pnpm` instead.
 
-- `apps/launcher`: installs, updates and configures the other apps, except SmartGit Clone and Collection
+- `apps/launcher`: installs, updates and configures the other apps, and updates itself
 - `apps/obsidian-clone`: Markdown notes and books, on the desktop and Android
 - `apps/habit-rpg`: habit tracker with RPG progression
 - `apps/mochi-clone`: flashcards with spaced repetition
-- `apps/smartgit-clone`: Git client. It has no releases and shares nothing with the others
-- `apps/collection`: game collection organizer, in Portuguese. It shares nothing with the others except the release setup
+- `apps/smartgit-clone`: Git client. It shares only `installed` in `shared.json` and the release setup with the others
+- `apps/collection`: game collection organizer, in Portuguese. It shares only `installed` in `shared.json` and the release setup with the others
 - `sync-server`: the Cloudflare Worker that Obsidian Clone and Habit RPG sync through
-- `scripts`: `npm run release`, which releases every app except SmartGit Clone
+- `scripts`: `npm run release`, which releases every app
 
 ## What the projects share
 
 When you change one of these, change every side in the same commit:
 
-- **`shared.json`**: its format and rules are in `apps/launcher/README.md`. Used by `apps/launcher/src/backend.js` and `src/page/fields.js`, `apps/obsidian-clone/src/main/shared.ts`, `apps/mochi-clone/src/main/shared.ts`, and `apps/habit-rpg/electron/shared.js` and `src/ai/shared.ts`.
+- **`shared.json`**: its format and rules are in `apps/launcher/README.md`. Used by `apps/launcher/src/backend.js` and `src/page/fields.js`, `apps/obsidian-clone/src/main/shared.ts`, `apps/mochi-clone/src/main/shared.ts`, `apps/collection/electron/shared.js`, `apps/smartgit-clone/electron/shared.js`, and `apps/habit-rpg/electron/shared.js` and `src/ai/shared.ts`.
 - **AI providers and models**: `apps/launcher/src/page/fields.js` repeats those in `apps/obsidian-clone/src/renderer/settings.ts`.
 - **The sync service**: `sync-server/worker.js`, used by `apps/obsidian-clone/src/main/syncRemote.ts` and `apps/habit-rpg/electron/sync.js`.
 - **Releases**: see `scripts/README.md`. The apps are listed in `scripts/release.ts` and `.github/workflows/release.yml`. The launcher and the updaters of Obsidian Clone, Mochi Clone and Collection read the `<app>-latest` releases.
 
-The ids `obsidian-clone`, `habit-rpg` and `mochi-clone` name data folders, sync paths and installs, so don't rename them.
+The ids `obsidian-clone`, `habit-rpg`, `mochi-clone`, `collection`, `smartgit-clone` and `app-launcher` name data folders, sync paths and installs, so don't rename them.
 
 ## Commit after every change
 

@@ -31,7 +31,7 @@ for (const tab of tabs) {
 const cards = new Map();
 const newer = (a, b) => a.localeCompare(b, "en", { numeric: true }) > 0;
 
-function card({ id, name, about }) {
+function card({ id, name, about, self }) {
   const version = h("p", { className: "version" });
   const message = h("p", { role: "status" });
   const progress = h("progress", { max: 1, hidden: true, ariaLabel: `Downloading ${name}` });
@@ -53,7 +53,7 @@ function card({ id, name, about }) {
     install.hidden = !latest || (installed && !update);
     install.textContent = installed ? `Update to ${latest}` : "Install";
     install.className = "primary";
-    open.hidden = !installed;
+    open.hidden = !installed || self;
     install.disabled = open.disabled = c.busy;
   };
   c.check = async () => {
@@ -68,18 +68,20 @@ function card({ id, name, about }) {
     c.show();
   };
   install.onclick = async () => {
+    if (self && Object.keys(collect()).length) return say("Save your changes in Settings first: updating restarts the launcher.", true);
     c.busy = true;
     c.show();
     say("Downloading…");
     progress.removeAttribute("value");
     progress.hidden = false;
     let error;
+    // When the launcher updates itself, it closes before this ends.
     await invoke("install", { id }).catch((e) => (error = e));
     progress.hidden = true;
     c.busy = false;
     await refreshApps();
     if (error) say(error.message, true);
-    else say("Installed. If the app is open, restart it.");
+    else say(self ? "Restarting…" : "Installed. If the app is open, restart it.");
   };
   open.onclick = () => invoke("open", { id }).then(() => say(""), (e) => say(`Couldn't open it: ${e.message}`, true));
 

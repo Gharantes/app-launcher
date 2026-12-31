@@ -11,7 +11,7 @@ Para testar a atualização, abra uma versão anterior instalada (feita com Elec
 Essas versões foram feitas com Tauri e não atualizam para esta: o **Procurar atualizações** delas diz que não há versão nova. Uma vez, em cada computador:
 
 1. Feche o Collection e desinstale. **Não marque a opção de apagar os dados do app**: ela apaga a coleção.
-2. Instale a versão nova pela página da release.
+2. Instale a versão nova pelo App Launcher ou pela página da release.
 
 A coleção, os backups de saves e as preferências continuam. Na primeira abertura o app guarda uma cópia do banco em `%APPDATA%\com.gharantes.collection\collection-antes-do-electron.db`.
 

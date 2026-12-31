@@ -14,7 +14,10 @@ export const APPS = [
   { id: "obsidian-clone", name: "Obsidian Clone", about: "Markdown notes and books" },
   { id: "habit-rpg", name: "Habit RPG", about: "Habit tracker and to-do list with RPG progression" },
   { id: "mochi-clone", name: "Mochi Clone", about: "Flashcards with spaced repetition" },
+  { id: "collection", name: "Collection", about: "Organizes your game collection, in Portuguese" },
+  { id: "smartgit-clone", name: "SmartGit Clone", about: "Git client" },
 ];
+const SELF = { id: "app-launcher", name: "App Launcher", about: "This app. Updating restarts it." };
 
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -34,10 +37,22 @@ export function parseUpdate(text, url) {
   return { version, url: new URL(path, url).href, sha512 };
 }
 
-/** `dir` holds the shared settings and, on Linux, the apps; `programs` is where Windows installers put them. */
-export function backend({ dir, programs, github = "https://github.com", onProgress = () => {} }) {
+/** Starts a program that goes on without this one. */
+export async function start(path, args = []) {
+  const child = spawn(path, args, { detached: true, stdio: "ignore" });
+  await new Promise((done, fail) => child.once("spawn", done).once("error", fail));
+  child.unref();
+}
+
+/**
+ * `dir` holds the shared settings and, on Linux, the apps; `programs` is where Windows installers put them.
+ * `self` is the installed launcher, if this is it: its version and path, and `restart(path, args)`, which quits after starting a program.
+ */
+export function backend({ dir, programs, self, github = "https://github.com", onProgress = () => {} }) {
   const file = join(dir, "shared.json");
   const installing = new Set();
+  const all = self ? [...APPS, SELF] : APPS;
+  const setup = (id) => join(dir, `${id}-setup.exe`);
 
   function read() {
     let shared;
@@ -57,7 +72,7 @@ export function backend({ dir, programs, github = "https://github.com", onProgre
   }
 
   const appOf = (id) => {
-    const app = APPS.find((a) => a.id === id);
+    const app = all.find((a) => a.id === id);
     if (!app) throw new Error(`Unknown app: ${id}`);
     return app;
   };
@@ -65,6 +80,7 @@ export function backend({ dir, programs, github = "https://github.com", onProgre
 
   /** Where an app is and its version (null when unknown), or null when it's not installed. */
   function installed(app) {
+    if (app === SELF) return { version: self.version, path: self.path };
     const known = read().apps?.[app.id]?.installed;
     if (known?.path && existsSync(known.path)) return known;
     const path = defaultPath(app);
@@ -106,30 +122,44 @@ export function backend({ dir, programs, github = "https://github.com", onProgre
   async function checkClosed({ name }) {
     if (!WIN) return;
     const { stdout } = await run("tasklist", ["/FI", `IMAGENAME eq ${name}.exe`, "/NH"], { windowsHide: true });
-    if (stdout.includes(name)) throw new Error(`Close ${name} first`);
+    // Collection 1.0.7 and older is collection.exe.
+    if (stdout.toLowerCase().includes(name.toLowerCase())) throw new Error(`Close ${name} first`);
   }
 
   // A first start creates the file, which turns on sharing in the apps.
   mkdirSync(dir, { recursive: true });
   if (!existsSync(file)) save({});
+  try {
+    rmSync(setup(SELF.id), { force: true });
+  } catch {
+    // Still in use when it has just updated this app; the next start removes it.
+  }
 
   return {
-    apps: () => APPS.map((app) => ({ id: app.id, name: app.name, about: app.about, installed: installed(app) })),
+    apps: () => all.map((app) => ({ id: app.id, name: app.name, about: app.about, self: app === SELF, installed: installed(app) })),
     latest: async ({ id }) => (await latest(appOf(id)))?.version ?? null,
 
-    /** Installs or updates an app to its newest release. */
+    /** Installs or updates an app to its newest release. The launcher itself restarts at the end. */
     async install({ id }) {
       const app = appOf(id);
       if (installing.has(id)) throw new Error(`${app.name} is already being installed`);
+      // Restarting would cut another install short.
+      if (installing.has(SELF.id) || (app === SELF && installing.size)) throw new Error("Wait for the other installation to finish");
       installing.add(id);
       const path = installed(app)?.path ?? defaultPath(app);
-      const part = WIN ? join(dir, `${id}-setup.exe`) : `${path}.part`;
+      let part = WIN ? setup(id) : `${path}.part`;
       try {
-        await checkClosed(app);
+        if (app !== SELF) await checkClosed(app);
         const release = await latest(app);
         if (!release) throw new Error(`${app.name} has no release for this system yet`);
         mkdirSync(dirname(part), { recursive: true });
         await download(release, part, id);
+        if (WIN && app === SELF) {
+          // The installer waits for this app to close, and opens the new version.
+          await self.restart(part, ["--updated", "/S", "--force-run"]);
+          part = null;
+          return;
+        }
         if (WIN) {
           await checkClosed(app);
           await run(part, ["/S"]);
@@ -138,9 +168,10 @@ export function backend({ dir, programs, github = "https://github.com", onProgre
           chmodSync(part, 0o755);
           renameSync(part, path);
         }
+        if (app === SELF) return await self.restart(path, []);
         save({ apps: { [id]: { installed: { version: release.version, path } } } });
       } finally {
-        rmSync(part, { force: true });
+        if (part) rmSync(part, { force: true });
         installing.delete(id);
       }
     },
@@ -149,9 +180,7 @@ export function backend({ dir, programs, github = "https://github.com", onProgre
       const app = appOf(id);
       const path = installed(app)?.path;
       if (!path) throw new Error(`${app.name} is not installed`);
-      const child = spawn(path, [], { detached: true, stdio: "ignore" });
-      await new Promise((done, fail) => child.once("spawn", done).once("error", fail));
-      child.unref();
+      await start(path);
     },
 
     settings: read,

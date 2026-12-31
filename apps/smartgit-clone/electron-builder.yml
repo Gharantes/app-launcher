@@ -1,5 +1,5 @@
 appId: com.gharantes.smartgitclone
-productName: smartgit-clone
+productName: SmartGit Clone
 directories:
   output: release
   buildResources: icons
@@ -10,8 +10,16 @@ files:
   - electron
   - icons/icon.png
   - package.json
+# Makes electron-builder write the update files, which the launcher reads.
+publish:
+  provider: generic
+  url: https://github.com/Gharantes/app-launcher/releases/download/smartgit-clone-latest
 win:
   target: nsis
+  artifactName: smartgit-clone-${version}-setup.${ext}
+nsis:
+  differentialPackage: false
 linux:
   target: AppImage
   category: Development
+  artifactName: smartgit-clone-${version}.${ext}

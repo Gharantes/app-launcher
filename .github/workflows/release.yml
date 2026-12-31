@@ -8,7 +8,7 @@ on:
       app:
         description: Folder in apps/
         type: choice
-        options: [collection, habit-rpg, launcher, mochi-clone, obsidian-clone]
+        options: [collection, habit-rpg, launcher, mochi-clone, obsidian-clone, smartgit-clone]
         required: true
       platforms:
         type: choice
@@ -35,15 +35,21 @@ jobs:
       - name: Get the code
         uses: actions/checkout@v4
 
+      - name: Set up pnpm
+        if: inputs.app == 'smartgit-clone'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: apps/${{ inputs.app }}/package-lock.json
+          cache: ${{ inputs.app == 'smartgit-clone' && 'pnpm' || 'npm' }}
+          cache-dependency-path: apps/${{ inputs.app }}/${{ inputs.app == 'smartgit-clone' && 'pnpm-lock.yaml' || 'package-lock.json' }}
 
       - name: Install dependencies
-        run: npm ci
+        run: ${{ inputs.app == 'smartgit-clone' && 'pnpm install --frozen-lockfile' || 'npm ci' }}
 
       # The other apps check their types when they build.
       - name: Check the types
@@ -98,9 +104,7 @@ jobs:
           echo "NAME=$(node -p "require('./package.json').name")" >> "$GITHUB_ENV"
           echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
 
-      # The launcher has no update files: it doesn't update itself.
       - name: Get the previous update files
-        if: inputs.app != 'launcher'
         run: |
           mkdir previous
           # The first release with these files has none before it.
@@ -109,7 +113,6 @@ jobs:
           fi
 
       - name: Write the update files
-        if: inputs.app != 'launcher'
         run: node ../../scripts/update-files.ts installers previous
 
       # The version tag is created here, so a failed build does not use up the number.
@@ -119,7 +122,6 @@ jobs:
 
       # Last, so that apps never see an update whose installers are missing.
       - name: Point the update files at this release
-        if: inputs.app != 'launcher'
         run: |
           gh release view "$NAME-latest" > /dev/null 2>&1 ||
             gh release create "$NAME-latest" --target "$GITHUB_SHA" --latest=false --title "$NAME update files" --notes "Read by the apps to find updates. Don't delete."

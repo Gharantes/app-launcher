@@ -2,7 +2,7 @@
   "name": "app-launcher",
   "private": true,
   "version": "0.1.0",
-  "description": "Installs, updates and configures Obsidian Clone, Habit RPG and Mochi Clone",
+  "description": "Installs, updates and configures my desktop apps",
   "type": "module",
   "main": "src/main.js",
   "scripts": {

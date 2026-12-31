@@ -5,6 +5,8 @@ Installs, updates, opens and configures my desktop apps from one place, on Windo
 - [Obsidian Clone](../obsidian-clone)
 - [Habit RPG](../habit-rpg)
 - [Mochi Clone](../mochi-clone)
+- [Collection](../collection), only on Windows for now
+- [SmartGit Clone](../smartgit-clone)
 
 Download it from the [latest release](https://github.com/Gharantes/app-launcher/releases/latest): the `.exe` for Windows or the `.AppImage` for Linux.
 
@@ -27,6 +29,8 @@ The launcher reads `latest.yml` (Windows) or `latest-linux.yml` from an app's `<
 
 On Windows it runs the installer silently. On Linux it keeps the AppImage in `~/.config/app-launcher/apps/`. An app that was installed another way shows up after it's opened once.
 
+The launcher updates itself the same way, from `app-launcher-latest`, and restarts when it's done. Version 0.1.0 can't: install the next one by hand, over it.
+
 ## Shared settings
 
 They are in `shared.json`, in `%APPDATA%\app-launcher` (`~/.config/app-launcher` on Linux). **API keys are stored there as plain text.**
@@ -39,7 +43,9 @@ They are in `shared.json`, in `%APPDATA%\app-launcher` (`~/.config/app-launcher`
   "apps": {
     "obsidian-clone": { "installed": { "version": "", "path": "" }, "claudeModel": "" /* … */ },
     "habit-rpg": { "installed": { "version": "", "path": "" }, "claudeModel": "" /* … */ },
-    "mochi-clone": { "installed": { "version": "", "path": "" } }
+    "mochi-clone": { "installed": { "version": "", "path": "" } },
+    "collection": { "installed": { "version": "", "path": "" } },
+    "smartgit-clone": { "installed": { "version": "", "path": "" } }
   }
 }
 ```

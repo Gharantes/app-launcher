@@ -16,6 +16,10 @@ pnpm test     # graph layout, file status and diff parsing, and the git commands
 pnpm bundle   # make the installer, in release/
 ```
 
+## Install
+
+Install and update it with the [App Launcher](../launcher). To publish a version, see [scripts/README.md](../../scripts/README.md).
+
 ## Passwords
 
 The app asks for passwords and SSH passphrases when git needs them, but does not store them.
