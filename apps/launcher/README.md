@@ -31,11 +31,19 @@ On Windows it runs the installer silently. On Linux it keeps the AppImage in `~/
 
 The launcher updates itself the same way, from `app-launcher-latest`, and restarts when it's done. Version 0.1.0 can't: install the next one by hand, over it.
 
-## ComfyUI models
+## Image models
 
-The Models page lists the files in ComfyUI's `models` folder, which it finds from the launcher script set in Settings, under ComfyUI. Each file is looked up on [Civitai](https://civitai.com) by its hash, for its name and image, and kept in `models.json`, beside `shared.json`; the first time takes a while, as the whole file is read. Uninstalling moves a file to the Recycle Bin. Folders added in `extra_model_paths.yaml` aren't read.
+The Image models page lists the files in ComfyUI's `models` folder, which it finds from the launcher script set in Settings, under ComfyUI. Each file is looked up on [Civitai](https://civitai.com) by its hash, for its name and image, and kept in `models.json`, beside `shared.json`; the first time takes a while, as the whole file is read. Uninstalling moves a file to the Recycle Bin. Folders added in `extra_model_paths.yaml` aren't read.
 
 Browse searches Civitai for the checkpoints that Obsidian Clone and Habit RPG can use. Many can only be downloaded with an account: its API key goes in Settings, under Civitai. A download goes to `models/checkpoints` once its SHA-256 hash is checked. Those apps tell a model's family from its file name, so the page picks a name that leads to the right one (`fileName` in `src/page/models.ts`). When you add a family to `shared/images/profiles.ts`, add it there and to `BASES` in `src/models.js`.
+
+## Text models
+
+The Text models page lists the `.gguf` files in [LM Studio](https://lmstudio.ai)'s models folder: `~/.lmstudio/models`, or the one chosen in LM Studio. LM Studio doesn't have to be installed yet. Uninstalling moves a file to the Recycle Bin.
+
+Browse searches [Hugging Face](https://huggingface.co) for GGUF models that write text, the most downloaded first, without filtering adult ones. Each has versions at several levels of compression; Q4_K_M is suggested when there is one. A download goes to `<author>/<name>/` in that folder once its SHA-256 hash is checked. Models that need a Hugging Face account and versions split in several files aren't offered.
+
+To write with them in Obsidian Clone, start LM Studio's local server and choose LM Studio in the AI sidebar.
 
 ## Shared settings
 

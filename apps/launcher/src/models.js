@@ -1,14 +1,13 @@
 // ComfyUI's models: the installed ones, and checkpoints to download from Civitai.
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { saveChecked } from "./download.js";
+import { checkFileName, filesIn, freeIn } from "./modelFiles.js";
 
 /** The kinds of checkpoint that the apps know how to use (shared/images/profiles.ts), as Civitai names them. */
 const BASES = ["SD 1.5", "SDXL 1.0", "Pony", "Illustrious", "NoobAI"];
 const MODEL_FILE = /\.(safetensors|sft|ckpt|pt|pth|bin|gguf|onnx)$/i;
-const PART = ".launcher-part";
 
 /** The ComfyUI folder that a start script runs, or null. */
 export function findComfy(script) {
@@ -48,10 +47,8 @@ export function parseModel(item, bases = BASES, versionId) {
   return null;
 }
 
-/** `dir` is the launcher's own folder, `settings` reads the shared settings, `trash` moves a file to the Recycle Bin and `installing` has what is being installed. */
-export function modelCommands({ dir: own, settings, installing, trash, onProgress, civitai = "https://civitai.com" }) {
-  const downloads = new Map(); // what cancels each one, by model id
-
+/** `dir` is the launcher's own folder, `settings` reads the shared settings and `store` is from modelFiles.js. */
+export function modelCommands({ dir: own, settings, store, civitai = "https://civitai.com" }) {
   // What each installed file is, by its path, as finding out means reading all of it:
   // { size, mtime, sha256, info }. `info` is null for a file that Civitai doesn't have.
   const knownFile = join(own, "models.json");
@@ -78,7 +75,7 @@ export function modelCommands({ dir: own, settings, installing, trash, onProgres
 
   async function lookUp(path) {
     const dir = folder();
-    if (!filesIn(dir).some((f) => f.path === path)) throw new Error(`Not an installed model: ${path}`);
+    if (!filesIn(dir, MODEL_FILE).some((f) => f.path === path)) throw new Error(`Not an installed model: ${path}`);
     const entry = recall(dir, path);
     if (entry.info !== undefined) return;
     if (!entry.sha256) {
@@ -99,18 +96,6 @@ export function modelCommands({ dir: own, settings, installing, trash, onProgres
     return join(comfy, "models");
   }
 
-  const filesIn = (dir) =>
-    readdirSync(dir, { recursive: true, withFileTypes: true })
-      .filter((f) => !f.isDirectory() && MODEL_FILE.test(f.name))
-      .map((f) => join(f.parentPath, f.name))
-      .filter((path) => existsSync(path)) // not a broken link
-      .map((path) => ({ path: relative(dir, path), size: statSync(path).size }));
-
-  const freeIn = (dir) => {
-    const { bavail, bsize } = statfsSync(dir);
-    return bavail * bsize;
-  };
-
   /** `missing` is the answer when Civitai has no such thing; without it, that is an error. */
   async function ask(path, { signal, missing } = {}) {
     const timeout = AbortSignal.timeout(30000);
@@ -123,10 +108,8 @@ export function modelCommands({ dir: own, settings, installing, trash, onProgres
   return {
     models() {
       const dir = folder();
-      const checkpoints = join(dir, "checkpoints");
-      // Left by a launcher that was closed while downloading.
-      if (!downloads.size && existsSync(checkpoints)) for (const name of readdirSync(checkpoints)) if (name.endsWith(PART)) rmSync(join(checkpoints, name), { force: true });
-      return { free: freeIn(dir), files: filesIn(dir).map((f) => ({ ...f, info: recall(dir, f.path).info })) };
+      store.clean(join(dir, "checkpoints"));
+      return { free: freeIn(dir), files: filesIn(dir, MODEL_FILE).map((f) => ({ ...f, info: recall(dir, f.path).info })) };
     },
 
     /** Finds out what an installed model is, for `models` to tell. One at a time, as it reads the whole file. */
@@ -149,64 +132,39 @@ export function modelCommands({ dir: own, settings, installing, trash, onProgres
     /** Downloads a checkpoint as `<name>.safetensors`. Resolves to false when it was cancelled. */
     async install_model({ id, versionId, name }) {
       const file = `${name}.safetensors`;
-      if (basename(file) !== file || /^\.|[<>:"/\\|?*\x00-\x1f]/.test(file)) throw new Error(`Bad file name: ${file}`);
-      if (downloads.has(id)) throw new Error("It's already being downloaded");
-      if (installing.has("app-launcher")) throw new Error("Wait for the other installation to finish");
+      checkFileName(file);
       const dir = join(folder(), "checkpoints");
       const path = join(dir, file);
-      const part = join(dir, `${id}${PART}`);
-      const cancel = new AbortController();
-      const { signal } = cancel;
-      const key = `model-${id}`;
-      downloads.set(id, cancel);
-      installing.add(key); // so that the launcher doesn't restart meanwhile
-      try {
-        mkdirSync(dir, { recursive: true });
-        const checkNew = () => {
-          if (existsSync(path)) throw new Error(`${file} is already installed`);
-        };
-        checkNew();
+      const find = async (signal) => {
         const model = parseModel(await ask(`models/${Number(id)}`, { signal }), BASES, versionId);
         if (!model) throw new Error("Civitai no longer offers this version");
         if (!model.url?.startsWith(`${civitai}/api/download/`)) throw new Error("Civitai gave an unexpected download address");
-        if (freeIn(dir) < model.size) throw new Error("There isn't enough free space on the disk");
-        const apiKey = settings().civitai?.apiKey;
-        // fetch drops the key when Civitai redirects to where the files are.
-        const res = await fetch(model.url, { signal, headers: apiKey ? { authorization: `Bearer ${apiKey}` } : {} });
-        // Without an account it's refused, or sent to the page to sign in.
-        if (res.status === 401 || res.status === 403 || res.headers.get("content-type")?.startsWith("text/html")) {
-          await res.body?.cancel();
-          const why = apiKey ? "Civitai didn't let your API key download it. Check the key in Settings, under Civitai." : "Its author only lets people with a Civitai account download it. Add your API key in Settings, under Civitai.";
-          throw new Error(`${why} Or download it from its page and put it in ${dir}`);
-        }
-        if (!res.ok) throw new Error(`The download failed: Civitai answered ${res.status}`);
-        await saveChecked(res, part, { algorithm: "sha256", encoding: "hex", expected: model.sha256, onProgress: (value) => onProgress(key, value), signal });
-        checkNew();
-        renameSync(part, path);
-        const { version, base, image, sha256 } = model;
-        const { size, mtimeMs } = statSync(path);
-        remember(join("checkpoints", file), { size, mtime: mtimeMs, sha256, info: { id, versionId, name: model.name, version, base, image } });
-        return true;
-      } catch (e) {
-        if (signal.aborted) return false;
-        throw e;
-      } finally {
-        rmSync(part, { force: true });
-        downloads.delete(id);
-        installing.delete(key);
-      }
+        const get = async () => {
+          const apiKey = settings().civitai?.apiKey;
+          // fetch drops the key when Civitai redirects to where the files are.
+          const res = await fetch(model.url, { signal, headers: apiKey ? { authorization: `Bearer ${apiKey}` } : {} });
+          // Without an account it's refused, or sent to the page to sign in.
+          if (res.status === 401 || res.status === 403 || res.headers.get("content-type")?.startsWith("text/html")) {
+            await res.body?.cancel();
+            const why = apiKey ? "Civitai didn't let your API key download it. Check the key in Settings, under Civitai." : "Its author only lets people with a Civitai account download it. Add your API key in Settings, under Civitai.";
+            throw new Error(`${why} Or download it from its page and put it in ${dir}`);
+          }
+          if (!res.ok) throw new Error(`The download failed: Civitai answered ${res.status}`);
+          return res;
+        };
+        return { ...model, get };
+      };
+      const model = await store.download({ key: `model-${id}`, path, name: String(id), find });
+      if (!model) return false;
+      const { version, base, image, sha256 } = model;
+      const { size, mtimeMs } = statSync(path);
+      remember(join("checkpoints", file), { size, mtime: mtimeMs, sha256, info: { id, versionId, name: model.name, version, base, image } });
+      return true;
     },
-
-    cancel_model: ({ id }) => downloads.get(id)?.abort(),
 
     async uninstall_model({ path }) {
       const dir = folder();
-      if (!filesIn(dir).some((f) => f.path === path)) throw new Error(`Not an installed model: ${path}`);
-      try {
-        await trash(join(dir, path));
-      } catch (e) {
-        throw new Error(`Couldn't move it to the Recycle Bin. If ComfyUI is open, close it and try again. (${e.message})`);
-      }
+      return store.uninstall({ dir, files: filesIn(dir, MODEL_FILE), path, user: "ComfyUI" });
     },
   };
 }

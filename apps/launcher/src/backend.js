@@ -1,10 +1,12 @@
-// What the page can ask of the computer: the apps' versions, installing and opening them, ComfyUI's models, and the shared settings.
+// What the page can ask of the computer: the apps' versions, installing and opening them, models for ComfyUI and LM Studio, and the shared settings.
 import { execFile, spawn } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { saveChecked } from "./download.js";
+import { modelFiles } from "./modelFiles.js";
 import { modelCommands } from "./models.js";
+import { textModelCommands } from "./textModels.js";
 
 const WIN = process.platform === "win32";
 const run = promisify(execFile);
@@ -45,12 +47,13 @@ export async function start(path, args = []) {
 
 /**
  * `dir` holds the shared settings and, on Linux, the apps; `programs` is where Windows installers put them.
- * `trash` moves a file to the Recycle Bin.
+ * `trash` moves a file to the Recycle Bin, and `home` is the user's folder.
  * `self` is this launcher: its version and, in an installed copy, its path and `restart(path, args)`, which quits after starting a program.
  */
-export function backend({ dir, programs, self, github = "https://github.com", civitai, trash, onProgress = () => {} }) {
+export function backend({ dir, programs, self, github = "https://github.com", civitai, huggingFace, home, trash, onProgress = () => {} }) {
   const file = join(dir, "shared.json");
   const installing = new Set();
+  const store = modelFiles({ installing, trash, onProgress });
   const all = self ? [...APPS, SELF] : APPS;
   const setup = (id) => join(dir, `${id}-setup.exe`);
 
@@ -169,7 +172,10 @@ export function backend({ dir, programs, self, github = "https://github.com", ci
       await start(path);
     },
 
-    ...modelCommands({ dir, settings: read, installing, trash, onProgress, civitai }),
+    ...modelCommands({ dir, settings: read, store, civitai }),
+    ...textModelCommands({ store, home, huggingFace }),
+    /** Stops the download that reports its progress as `key`. */
+    cancel_model: ({ key }) => store.cancel(key),
 
     settings: read,
     save_settings: ({ changes }) => save(changes),

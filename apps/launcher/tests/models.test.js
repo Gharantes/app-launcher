@@ -155,7 +155,7 @@ test("models are searched, installed, cancelled and uninstalled", async (t) => {
     assert.equal(key, "model-1");
     b.models(); // keeps the unfinished file of a running download
     assert.ok(existsSync(join(checkpoints, "1.launcher-part")));
-    b.cancel_model({ id: 1 });
+    b.cancel_model({ key });
   };
   assert.equal(await install(), false);
   assert.deepEqual(readdirSync(checkpoints), before);
