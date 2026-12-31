@@ -16,6 +16,7 @@
       #previous li, #rows li { display: flex; gap: 12px; padding: 4px 0; }
       #previous b { min-width: 70px; }
       #rows b { min-width: 130px; }
+      select { font: inherit; padding: 6px 8px; }
       input[name='version'] { font: inherit; padding: 6px 8px; width: 140px; }
       fieldset label { display: block; }
       button { font: inherit; padding: 8px 16px; }
@@ -30,12 +31,19 @@
     <form id="form">
       <h1>New release</h1>
       <section>
+        <label for="app">App</label>
+        <select id="app" name="app" required autofocus>
+          <option value="">Checking GitHub…</option>
+        </select>
+      </section>
+      <section>
         <h2>Previous versions</h2>
-        <ul id="previous"><li>Checking GitHub…</li></ul>
+        <ul id="previous"></ul>
       </section>
       <section>
         <label for="version">New version</label>
-        <input id="version" name="version" autocomplete="off" required autofocus aria-describedby="version-error" />
+        <input id="version" name="version" autocomplete="off" required aria-describedby="version-current version-error" />
+        <p id="version-current"></p>
         <p id="version-error" class="error" role="status"></p>
       </section>
       <fieldset>
@@ -60,10 +68,10 @@
       <p id="note" role="status"></p>
       <p id="result" class="error" role="alert"></p>
       <p><a id="open" target="_blank" rel="noreferrer" hidden></a></p>
-      <button id="back" hidden>Back</button>
+      <button id="back" hidden>New release</button>
     </main>
 
-    <p id="disconnected" class="error" role="alert" hidden>The release tool stopped. Run "npm run release" again.</p>
+    <p id="disconnected" class="error" role="alert" hidden>The release tool stopped. Run "npm run release" in scripts/ again.</p>
 
     <script>
       const $ = (id) => document.getElementById(id)
@@ -85,14 +93,32 @@
         return li
       }
 
+      const selected = () => current?.apps.find((app) => app.folder === form.app.value)
+
+      function showApp() {
+        const app = selected()
+        $('version-current').textContent = app ? `package.json has ${app.current}.` : ''
+        $('previous').replaceChildren(
+          ...(app?.previous ?? []).map((p) =>
+            item('', p.version, p.date ? new Date(p.date).toLocaleDateString() : 'Tag only', p.platforms.join(', '))),
+        )
+        if (!$('previous').children.length) $('previous').append(app ? 'None yet.' : 'Choose an app.')
+        for (const radio of form.platforms) {
+          radio.disabled = !app?.platforms.includes(radio.value)
+          radio.checked = !radio.disabled && (radio.checked || app.platforms.length === 1)
+        }
+        checkForm()
+      }
+
       async function checkForm() {
+        const app = selected()
         const version = form.version.value.trim()
-        const answer = version ? await api(`version-problem?version=${encodeURIComponent(version)}`) : null
-        if (version !== form.version.value.trim()) return
+        const answer = app && version ? await api(`version-problem?${new URLSearchParams({ app: app.folder, version })}`) : null
+        if (app !== selected() || version !== form.version.value.trim()) return
         const problem = answer?.error ?? answer
         $('version-error').textContent = problem ?? ''
-        $('submit').textContent = version && !problem ? `Release ${version}` : 'Release'
-        $('submit').disabled = !version || !!problem || !form.platforms.value || !current || !!current.problem
+        $('submit').textContent = app && version && !problem ? `Release ${app.name} ${version}` : 'Release'
+        $('submit').disabled = !app || !version || !!problem || !form.platforms.value || !!current.problem
       }
 
       async function refresh() {
@@ -101,21 +127,21 @@
         $('problem').textContent = status.error ?? status.problem ?? ''
         $('ahead').textContent = status.ahead ? `${status.ahead} commit(s) not on GitHub yet will be pushed too.` : ''
         $('changes').replaceChildren(...(status.changes ?? []).map((file) => item('', file)))
-        $('previous').replaceChildren(
-          ...(status.previous ?? []).map((p) =>
-            item('', p.version, p.date ? new Date(p.date).toLocaleDateString() : 'Tag only', p.platforms.join(', '))),
-        )
-        if (!$('previous').children.length) $('previous').append(status.error ? 'Could not load.' : 'None yet.')
-        checkForm()
+        const chosen = form.app.value
+        if (current) {
+          form.app.replaceChildren(new Option('Choose an app', ''), ...current.apps.map((app) => new Option(app.name, app.folder)))
+          form.app.value = chosen
+        }
+        showApp()
       }
 
       function show(state) {
         form.hidden = !!state
         $('running').hidden = !state
         if (!state) return
-        const { version, value, rows, note, finished, error, url } = state
+        const { app, version, value, rows, note, finished, error, url } = state
         $('heading').textContent =
-          !finished ? `Releasing ${version}` : error ? `${version} was not released` : `${version} is released`
+          !finished ? `Releasing ${app} ${version}` : error ? `${app} ${version} was not released` : `${app} ${version} is released`
         $('bar').value = value
         $('percent').textContent = `${Math.floor(value * 100)}%`
         $('rows').replaceChildren(...rows.map((row) => item(row.state, row.name, row.detail)))
@@ -124,7 +150,7 @@
         $('open').hidden = !url
         $('open').href = url ?? ''
         $('open').textContent = error ? 'See the build on GitHub' : 'Open the release'
-        $('back').hidden = !error
+        $('back').hidden = !finished
       }
 
       const events = new EventSource('events')
@@ -132,11 +158,15 @@
       events.onopen = () => ($('disconnected').hidden = true)
       events.onerror = () => ($('disconnected').hidden = false)
 
+      form.app.onchange = () => {
+        for (const radio of form.platforms) radio.checked = false
+        showApp()
+      }
       form.oninput = checkForm
       form.onsubmit = async (e) => {
         e.preventDefault()
         $('submit').disabled = true
-        const body = JSON.stringify({ version: form.version.value.trim(), platforms: form.platforms.value })
+        const body = JSON.stringify({ app: form.app.value, version: form.version.value.trim(), platforms: form.platforms.value })
         const { error } = await api('release', { method: 'POST', body })
         if (error) $('problem').textContent = error
       }

@@ -39,7 +39,7 @@ Ideias já discutidas. Antes de sugerir algo novo, conferir aqui para não repet
 - Página de estatísticas
 - "Calendário de jogo" nas estatísticas: navega por mês; barras do tempo jogado por jogo no mês (8 cores, resto em "Outros") e uma linha de 24 h por dia com cada sessão no seu horário (cortada na meia-noite; hover mostra jogo, início–fim e duração)
 - Atualização do app pelas releases do GitHub: só manual, pelo botão "Procurar atualizações" em Configurações (antes procurava ao abrir)
-- Ícone próprio, README, testes simples, CI simples (só front), release pelo `npm run release`, no repositório `app-launcher`
+- Ícone próprio, README, testes simples, CI simples (só front), release pelo `npm run release` em `scripts/` na raiz (ferramenta única para todos os apps), no repositório `app-launcher`
 - Release só para Windows (Linux e macOS desligados por enquanto), reaproveitando o cache de build do Rust da release anterior
 - `App.tsx` dividido em componentes
 - Botão para fechar a mensagem de erro

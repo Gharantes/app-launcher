@@ -1,6 +1,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { summarize, updateFiles, versionProblem, type Job } from './release.ts'
+import { readdirSync, readFileSync } from 'node:fs'
+import { APPS, summarize, updateFiles, versionProblem, type Job } from './release.ts'
+
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+
+test('the app list matches the apps and the workflow', () => {
+  for (const [folder, { id }] of Object.entries(APPS)) {
+    assert.equal(JSON.parse(read(`apps/${folder}/package.json`)).name, id)
+    assert.ok(readdirSync(new URL(`../apps/${folder}`, import.meta.url)).includes('package-lock.json'), folder)
+  }
+  const options = read('.github/workflows/release.yml').match(/type: choice\s+options: \[(.*)\]/)![1]
+  assert.deepEqual(options.split(', '), Object.keys(APPS))
+})
 
 test('only versions above the highest released one are allowed', () => {
   const used = ['0.9.0', '0.10.0', '0.2.0']
@@ -54,12 +66,13 @@ path: ${file}
 sha512: abc/url==
 releaseDate: '2026-01-01T00:00:00.000Z'
 `
-const url = (file: string) => `https://github.com/Gharantes/app-launcher/releases/download/obsidian-clone-v0.1.0/${file}`
+const TAG = 'obsidian-clone-v0.1.0'
+const url = (file: string) => `https://github.com/Gharantes/app-launcher/releases/download/${TAG}/${file}`
 const WINDOWS = { 'latest.yml': yml('app-setup.exe') }
 const LINUX = { 'latest-linux.yml': yml('app.AppImage') }
 
 test('update files point at the installers of their release', () => {
-  assert.deepEqual(updateFiles('0.1.0', { ...LINUX, ...WINDOWS }, {}), {
+  assert.deepEqual(updateFiles(TAG, { ...LINUX, ...WINDOWS }, {}), {
     'latest.yml': yml(url('app-setup.exe')),
     'latest-linux.yml': yml(url('app.AppImage')),
   })
@@ -67,11 +80,11 @@ test('update files point at the installers of their release', () => {
 
 test('a release for one system keeps the update file of the other', () => {
   const previous = { 'latest.yml': 'windows', 'latest-linux.yml': 'linux' }
-  assert.deepEqual(updateFiles('0.1.0', LINUX, previous), { 'latest.yml': 'windows', 'latest-linux.yml': yml(url('app.AppImage')) })
-  assert.deepEqual(updateFiles('0.1.0', WINDOWS, previous), { 'latest.yml': yml(url('app-setup.exe')), 'latest-linux.yml': 'linux' })
-  assert.deepEqual(Object.keys(updateFiles('0.1.0', LINUX, {})), ['latest-linux.yml'])
+  assert.deepEqual(updateFiles(TAG, LINUX, previous), { 'latest.yml': 'windows', 'latest-linux.yml': yml(url('app.AppImage')) })
+  assert.deepEqual(updateFiles(TAG, WINDOWS, previous), { 'latest.yml': yml(url('app-setup.exe')), 'latest-linux.yml': 'linux' })
+  assert.deepEqual(Object.keys(updateFiles(TAG, LINUX, {})), ['latest-linux.yml'])
 })
 
 test('a release without update files is refused', () => {
-  assert.throws(() => updateFiles('0.1.0', {}, { 'latest.yml': 'windows' }), /update files/)
+  assert.throws(() => updateFiles(TAG, {}, { 'latest.yml': 'windows' }), /update files/)
 })

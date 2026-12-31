@@ -8,9 +8,8 @@
     "build": "vite build && vite build -c vite.main.config.ts && electron-builder --publish never",
     "build:phone": "vite build -c vite.phone.config.ts && cap sync android",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
-    "test:phone": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --import ./scripts/phone-tests.ts --test src/main/books.test.ts src/main/bookDoc.test.ts src/main/chats.test.ts src/main/files.test.ts src/main/images.test.ts src/main/libraryDoc.test.ts src/main/sync.test.ts",
-    "release": "node scripts/release/main.ts"
+    "test": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\"",
+    "test:phone": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --import ./scripts/phone-tests.ts --test src/main/books.test.ts src/main/bookDoc.test.ts src/main/chats.test.ts src/main/files.test.ts src/main/images.test.ts src/main/libraryDoc.test.ts src/main/sync.test.ts"
   },
   "devDependencies": {
     "@capacitor/android": "^9.2.1",

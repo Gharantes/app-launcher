@@ -7,13 +7,13 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { promisify } from 'node:util'
-import { compareVersions, isVersion, REPO, summarize, TAG, versionProblem, type Job, type Row } from './release.ts'
+import { APPS, compareVersions, isVersion, REPO, summarize, versionProblem, type Job, type Row } from './release.ts'
 
 const PLATFORMS: Record<string, string[]> = { both: ['linux', 'windows'], linux: ['linux'], windows: ['windows'] }
-const VERSION_FILES = ['package.json', 'package-lock.json']
 const API = `repos/${REPO}`
 
 interface State {
+  app: string
   version: string
   value: number
   rows: Row[]
@@ -23,7 +23,7 @@ interface State {
   url?: string
 }
 
-process.chdir(join(import.meta.dirname, '../..'))
+process.chdir(join(import.meta.dirname, '..'))
 // Git must fail instead of waiting for a password in the terminal.
 process.env.GIT_TERMINAL_PROMPT = '0'
 
@@ -48,22 +48,30 @@ async function getStatus() {
     .split('\t')
     .map(Number)
 
-  const previous = new Map<string, { date: string | null; platforms: string[] }>()
-  for (const line of tags.split('\n')) previous.set(line.split(`refs/tags/${TAG}`)[1] ?? '', { date: null, platforms: [] })
+  const byTag = new Map<string, { date: string | null; platforms: string[] }>()
+  for (const line of tags.split('\n')) byTag.set(line.split('refs/tags/')[1] ?? '', { date: null, platforms: [] })
   for (const r of releases) {
-    if (!r.tag_name.startsWith(TAG)) continue
     const has = (ending: string) => r.assets.some((a: { name: string }) => a.name.endsWith(ending))
-    previous.set(r.tag_name.slice(TAG.length), {
+    byTag.set(r.tag_name, {
       date: r.published_at,
       platforms: [has('.AppImage') && 'Linux', has('.exe') && 'Windows'].filter((p) => p !== false),
     })
   }
+  const previous = (id: string) =>
+    [...byTag]
+      .filter(([tag]) => tag.startsWith(`${id}-v`))
+      .map(([tag, info]) => ({ version: tag.slice(id.length + 2), ...info }))
+      .filter(({ version }) => isVersion(version))
+      .sort((a, b) => compareVersions(b.version, a.version))
 
   return {
-    previous: [...previous]
-      .filter(([version]) => isVersion(version))
-      .sort(([a], [b]) => compareVersions(b, a))
-      .map(([version, info]) => ({ version, ...info })),
+    apps: Object.entries(APPS).map(([folder, { name, id, platforms }]) => ({
+      folder,
+      name,
+      platforms,
+      current: JSON.parse(readFileSync(`apps/${folder}/package.json`, 'utf8')).version as string,
+      previous: previous(id),
+    })),
     changes: changes ? changes.split('\n').map((line) => line.slice(3)) : [],
     ahead,
     problem:
@@ -74,24 +82,28 @@ async function getStatus() {
   }
 }
 
-async function commitVersion(version: string) {
+const usedVersions = (apps: Awaited<ReturnType<typeof getStatus>>['apps'], folder: string) =>
+  apps.find((a) => a.folder === folder)?.previous.map((p) => p.version) ?? []
+
+async function commitVersion(folder: string, version: string) {
+  const files = ['package.json', 'package-lock.json'].map((file) => `apps/${folder}/${file}`)
   try {
-    await promisify(exec)(`npm version ${version} --no-git-tag-version --allow-same-version`)
+    await promisify(exec)(`npm version ${version} --no-git-tag-version --allow-same-version`, { cwd: `apps/${folder}` })
     if (await run('git', 'status', '--porcelain')) {
-      await run('git', 'commit', '-m', `Obsidian Clone ${version}`, '--', ...VERSION_FILES)
+      await run('git', 'commit', '-m', `${APPS[folder].name} ${version}`, '--', ...files)
     }
   } catch (e) {
-    await run('git', 'checkout', 'HEAD', '--', ...VERSION_FILES)
+    await run('git', 'checkout', 'HEAD', '--', ...files)
     throw e
   }
 }
 
-async function startBuild(platforms: string): Promise<{ workflow_run_id: number; html_url: string }> {
+async function startBuild(folder: string, platforms: string): Promise<{ workflow_run_id: number; html_url: string }> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await github(
-        '-X', 'POST', `${API}/actions/workflows/release-obsidian-clone.yml/dispatches`,
-        '-f', 'ref=main', '-f', `inputs[platforms]=${platforms}`, '-F', 'return_run_details=true',
+        '-X', 'POST', `${API}/actions/workflows/release.yml/dispatches`,
+        '-f', 'ref=main', '-f', `inputs[app]=${folder}`, '-f', `inputs[platforms]=${platforms}`, '-F', 'return_run_details=true',
       )
     } catch (e) {
       // GitHub takes a few seconds to notice a workflow file that was just pushed.
@@ -111,11 +123,12 @@ function setState(next: State) {
   pages.forEach(sendState)
 }
 
-async function release(version: string, platforms: string) {
-  const builds = ['Checks', ...PLATFORMS[platforms].map((p) => `Build ${p}`)]
+async function release(folder: string, version: string, platforms: string) {
+  const { name, id } = APPS[folder]
+  const builds = PLATFORMS[platforms].map((p) => `Build ${p}`)
   const report = (value: number, push: Row, jobs: Job[] = [], note?: string) => {
     const remote = summarize(jobs, builds)
-    setState({ version, value: value + remote.value * 0.95, rows: [push, ...remote.rows], note })
+    setState({ app: name, version, value: value + remote.value * 0.95, rows: [push, ...remote.rows], note })
   }
   const local = (value: number, detail: string) =>
     report(value, { name: 'Send to GitHub', state: 'running', detail })
@@ -124,15 +137,15 @@ async function release(version: string, platforms: string) {
   pushing = true
   try {
     local(0, 'Checking the repository')
-    const { problem, previous } = await getStatus()
-    const blocked = problem ?? versionProblem(version, previous.map((p) => p.version))
+    const { problem, apps } = await getStatus()
+    const blocked = problem ?? versionProblem(version, usedVersions(apps, folder))
     if (blocked) throw new Error(blocked)
     local(0.01, 'Saving the version number')
-    await commitVersion(version)
+    await commitVersion(folder, version)
     local(0.02, 'Pushing main')
     await run('git', 'push', 'origin', 'main')
     local(0.04, 'Starting the build')
-    started = await startBuild(platforms)
+    started = await startBuild(folder, platforms)
   } finally {
     pushing = false
     exitIfUnused()
@@ -146,10 +159,10 @@ async function release(version: string, platforms: string) {
       jobs = (await github(`${API}/actions/runs/${started.workflow_run_id}/jobs`)).jobs
       report(0.05, sent, jobs)
       if (status === 'completed') {
-        if (conclusion === 'success') return { url: `https://github.com/${REPO}/releases/tag/${TAG}${version}` }
+        if (conclusion === 'success') return { url: `https://github.com/${REPO}/releases/tag/${id}-v${version}` }
         return {
           url: started.html_url,
-          error: `The build did not finish (${conclusion}). ${version} was not released, so you can use it again.`,
+          error: `The build did not finish (${conclusion}). ${name} ${version} was not released, so you can use it again.`,
         }
       }
     } catch (e) {
@@ -166,7 +179,7 @@ function exitIfUnused() {
   }, 3000)
 }
 
-let used: string[] = []
+let apps: Awaited<ReturnType<typeof getStatus>>['apps'] = []
 
 async function readJson(req: IncomingMessage) {
   let text = ''
@@ -193,16 +206,17 @@ async function handle(req: IncomingMessage, res: ServerResponse, route: string, 
       return sendState(res)
     case 'GET status': {
       const status = await getStatus()
-      used = status.previous.map((p) => p.version)
+      apps = status.apps
       return json(status)
     }
     case 'GET version-problem':
-      return json(versionProblem(query.get('version') ?? '', used))
+      return json(versionProblem(query.get('version') ?? '', usedVersions(apps, query.get('app') ?? '')))
     case 'POST release': {
-      const { version, platforms } = await readJson(req)
+      const { app, version, platforms } = await readJson(req)
       if (state && !state.finished) return json({ error: 'A release is already running.' }, 409)
-      if (!Object.hasOwn(PLATFORMS, platforms)) return json({ error: 'Choose what to release for.' }, 400)
-      release(version, platforms)
+      if (!Object.hasOwn(APPS, app)) return json({ error: 'Choose an app.' }, 400)
+      if (!APPS[app].platforms.includes(platforms)) return json({ error: 'Choose what to release for.' }, 400)
+      release(app, version, platforms)
         .catch((e) => ({ error: errorText(e), url: undefined }))
         .then((result) => {
           const rows = state!.rows.map((row) => (row.state === 'running' ? { ...row, state: 'failed' as const } : row))

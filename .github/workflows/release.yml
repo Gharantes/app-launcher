@@ -1,0 +1,123 @@
+name: Release
+run-name: Release ${{ inputs.app }}
+
+# Started by `npm run release` in scripts/; see scripts/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Folder in apps/
+        type: choice
+        options: [collection, habit-rpg, launcher, mochi-clone, obsidian-clone]
+        required: true
+      platforms:
+        type: choice
+        options: [both, linux, windows]
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: release-${{ inputs.app }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: apps/${{ inputs.app }}
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: ${{ fromJSON(inputs.platforms == 'both' && '["linux","windows"]' || format('["{0}"]', inputs.platforms)) }}
+    runs-on: ${{ matrix.os == 'linux' && 'ubuntu-22.04' || 'windows-latest' }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/${{ inputs.app }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The other apps check their types when they build.
+      - name: Check the types
+        run: npm run typecheck --if-present
+
+      - name: Run the tests
+        run: npm test
+
+      # In these two apps `build` already makes the installer.
+      - name: Build the installer
+        run: npm run ${{ contains(fromJSON('["launcher","obsidian-clone"]'), inputs.app) && 'build' || 'bundle' }}
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            apps/${{ inputs.app }}/release/*.AppImage
+            apps/${{ inputs.app }}/release/*.exe
+            apps/${{ inputs.app }}/release/latest*.yml
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Download the installers
+        uses: actions/download-artifact@v8
+        with:
+          path: apps/${{ inputs.app }}/installers
+          merge-multiple: true
+
+      - name: Read the name and version
+        run: |
+          echo "NAME=$(node -p "require('./package.json').name")" >> "$GITHUB_ENV"
+          echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+
+      # The launcher has no update files: it doesn't update itself.
+      - name: Get the previous update files
+        if: inputs.app != 'launcher'
+        run: |
+          mkdir previous
+          # The first release with these files has none before it.
+          if gh release view "$NAME-latest" --json assets --jq '.assets[].name' > assets && grep -q '^latest.*\.yml$' assets; then
+            gh release download "$NAME-latest" --pattern 'latest*.yml' --dir previous
+          fi
+
+      - name: Write the update files
+        if: inputs.app != 'launcher'
+        run: node ../../scripts/update-files.ts installers previous
+
+      # The version tag is created here, so a failed build does not use up the number.
+      # GitHub's own "Latest" release is always the launcher's.
+      - name: Publish the release
+        run: gh release create "$NAME-v$VERSION" installers/* --target "$GITHUB_SHA" --latest=${{ inputs.app == 'launcher' }} --title "$NAME v$VERSION" --notes ""
+
+      # Last, so that apps never see an update whose installers are missing.
+      - name: Point the update files at this release
+        if: inputs.app != 'launcher'
+        run: |
+          gh release view "$NAME-latest" > /dev/null 2>&1 ||
+            gh release create "$NAME-latest" --target "$GITHUB_SHA" --latest=false --title "$NAME update files" --notes "Read by the apps to find updates. Don't delete."
+          gh release upload "$NAME-latest" installers/latest*.yml --clobber

@@ -52,9 +52,8 @@ The launcher creates the file on its first start. Rules for an app that uses it:
 
 ## Adding an app
 
-Add it to `APPS` in `src/backend.js` and its settings to `src/page/fields.js`, and give it a release workflow like [release-habit-rpg.yml](../../.github/workflows/release-habit-rpg.yml). The names of its package and product must match `id` and `name`, as Windows installs it in `%LOCALAPPDATA%\Programs\<id>\<name>.exe`.
+Add it to `APPS` in `src/backend.js` and its settings to `src/page/fields.js`, and [to the release tool](../../scripts/README.md#adding-an-app). The names of its package and product must match `id` and `name`, as Windows installs it in `%LOCALAPPDATA%\Programs\<id>\<name>.exe`.
 
 ## Release
 
-1. Raise `version` in `package.json` (`npm version 0.2.0 --no-git-tag-version`), commit and push `main`.
-2. Run `gh workflow run release-launcher.yml`, or press *Run workflow* on GitHub → Actions → Release app-launcher.
+Run `npm run release` in [scripts](../../scripts) and choose App Launcher.

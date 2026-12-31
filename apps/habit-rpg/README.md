@@ -45,8 +45,7 @@ Settings → Sync keeps the game the same on all your computers, through the sma
 
 ## Release
 
-1. Raise `version` in `package.json` (`npm version 0.2.0 --no-git-tag-version`), commit and push `main`.
-2. Run `gh workflow run release-habit-rpg.yml`, or press *Run workflow* on GitHub → Actions → Release habit-rpg.
+Run `npm run release` in [scripts](../../scripts) and choose Habit RPG.
 
 GitHub runs the checks, builds the Windows and Linux installers and publishes them as a release. app-launcher finds it from there.
 
