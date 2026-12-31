@@ -16,9 +16,9 @@ Each folder is its own npm project, with its own lockfile: run `npm` commands in
 
 When you change one of these, change every side in the same commit:
 
-- **`shared.json`**: its format and rules are in `apps/launcher/README.md`. Used by `apps/launcher/src/backend.js` and `src/page/fields.js`, `apps/obsidian-clone/src/main/shared.ts`, `apps/mochi-clone/src/main/shared.ts`, `apps/collection/electron/shared.js`, `apps/smartgit-clone/electron/shared.js`, and `apps/habit-rpg/electron/shared.js` and `src/ai/shared.ts`.
-- **Settings pages**: `shared/reddit-settings.ts`, used by `apps/launcher/src/page/page.js` and `apps/obsidian-clone/src/renderer/settings.ts`. Change the page there, not in an app.
-- **AI providers and models**: `apps/launcher/src/page/fields.js` repeats those in `apps/obsidian-clone/src/renderer/settings.ts`.
+- **`shared.json`**: its format and rules are in `apps/launcher/README.md`. Used by `apps/launcher/src/backend.js` and `src/page/fields.ts`, `apps/obsidian-clone/src/main/shared.ts`, `apps/mochi-clone/src/main/shared.ts`, `apps/collection/electron/shared.js`, `apps/smartgit-clone/electron/shared.js`, and `apps/habit-rpg/electron/shared.js` and `src/ai/shared.ts`.
+- **Settings pages**: `shared/reddit-settings.ts`, used by `apps/launcher/src/page/Settings.tsx` and `apps/obsidian-clone/src/renderer/settings.ts`. Change the page there, not in an app.
+- **AI providers and models**: `apps/launcher/src/page/fields.ts` repeats those in `apps/obsidian-clone/src/renderer/settings.ts`.
 - **The sync service**: `sync-server/worker.js`, used by `apps/obsidian-clone/src/main/syncRemote.ts` and `apps/habit-rpg/electron/sync.js`.
 - **Releases**: see `scripts/README.md`. The apps are listed in `scripts/release.ts` and `.github/workflows/release.yml`. The launcher and the updaters of Obsidian Clone, Mochi Clone and Collection read the `<app>-latest` releases.
 

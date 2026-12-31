@@ -1,0 +1,49 @@
+import { useEffect, useState } from "react";
+import { errorText, invoke, type AppInfo } from "./api.ts";
+import { Library } from "./Library.tsx";
+import { Settings, useSettings } from "./Settings.tsx";
+
+export function App() {
+  const [page, setPage] = useState<"library" | "settings">("library");
+  const [apps, setApps] = useState<AppInfo[]>([]);
+  const [appsError, setAppsError] = useState("");
+  const settings = useSettings();
+
+  async function refreshApps() {
+    try {
+      setApps(await invoke<AppInfo[]>("apps"));
+      setAppsError("");
+    } catch (e) {
+      setAppsError(errorText(e));
+    }
+  }
+
+  // The apps may have changed the settings or updated themselves meanwhile.
+  useEffect(() => {
+    const refresh = async () => {
+      await refreshApps();
+      await settings.refresh();
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, []);
+
+  useEffect(() => void scrollTo(0, 0), [page]);
+
+  return (
+    <>
+      <nav>
+        <button title="Library" aria-label="Library" aria-current={page === "library" ? "page" : undefined} onClick={() => setPage("library")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
+        </button>
+        <button title="Settings" aria-label="Settings" aria-current={page === "settings" ? "page" : undefined} onClick={() => setPage("settings")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h8M17 6h4M3 12h2M11 12h10M3 18h10M19 18h2" /><circle cx="14" cy="6" r="3" /><circle cx="8" cy="12" r="3" /><circle cx="16" cy="18" r="3" /></svg>
+        </button>
+      </nav>
+      {/* Both stay in the page, so that switching keeps downloads and collapsed groups. */}
+      <Library hidden={page !== "library"} apps={apps} error={appsError} unsaved={settings.unsaved} refreshApps={refreshApps} />
+      <Settings hidden={page !== "settings"} settings={settings} />
+    </>
+  );
+}

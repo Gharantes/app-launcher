@@ -1,7 +1,9 @@
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 // The page, built into dist/. Its paths are relative, as the window opens it as a file.
 export default defineConfig({
+  plugins: [react()],
   root: "src/page",
   base: "./",
   clearScreen: false,

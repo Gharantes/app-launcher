@@ -58,7 +58,7 @@ The launcher creates the file on its first start. Rules for an app that uses it:
 
 ## Adding an app
 
-Add it to `APPS` in `src/backend.js`, its icon to `src/page/icons/<id>.png` and its settings to `src/page/fields.js`, and [to the release tool](../../scripts/README.md#adding-an-app). The names of its package and product must match `id` and `name`, as Windows installs it in `%LOCALAPPDATA%\Programs\<id>\<name>.exe`.
+Add it to `APPS` in `src/backend.js`, its icon to `src/page/icons/<id>.png` and its settings to `src/page/fields.ts`, and [to the release tool](../../scripts/README.md#adding-an-app). The names of its package and product must match `id` and `name`, as Windows installs it in `%LOCALAPPDATA%\Programs\<id>\<name>.exe`.
 
 ## Release
 

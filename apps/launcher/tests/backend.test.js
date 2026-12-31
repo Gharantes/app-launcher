@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { backend, parseUpdate } from "../src/backend.js";
-import { changesOf, SECTIONS } from "../src/page/fields.js";
+import { changesOf, SECTIONS } from "../src/page/fields.ts";
 
 function tempDir(t) {
   const dir = mkdtempSync(join(tmpdir(), "app-launcher-"));

@@ -1,7 +1,8 @@
 // The settings shown, each at its path in the shared file (see README.md).
 
 // As in apps/obsidian-clone/src/renderer/settings.ts; the first model is the default. `local` servers have an address and models of their own.
-const PROVIDERS = [
+type Provider = { id: string; name: string; baseUrl: string; link?: string; local?: boolean; models?: Record<string, string> };
+const PROVIDERS: Provider[] = [
   {
     id: "gemini", name: "Google Gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", link: "https://aistudio.google.com/apikey",
     models: {
@@ -68,12 +69,30 @@ const PROVIDERS = [
   { id: "openai", name: "Other OpenAI-compatible server", baseUrl: "http://localhost:8080/v1", local: true },
 ];
 
-const obsidian = (...path) => ["apps", "obsidian-clone", ...path];
-const habit = (...path) => ["apps", "habit-rpg", ...path];
+const obsidian = (...path: string[]) => ["apps", "obsidian-clone", ...path];
+const habit = (...path: string[]) => ["apps", "habit-rpg", ...path];
 
-// `component` names one of page.js that draws the field instead.
-// `initial` is saved along with any change to its section, as the app needs the whole provider.
-export const SECTIONS = [
+export type Field = {
+  path: string[];
+  label?: string;
+  hint?: string;
+  placeholder?: string;
+  link?: string;
+  secret?: boolean;
+  hidden?: boolean;
+  /** The choices, by value. */
+  options?: Record<string, string>;
+  /** Saved along with any change to its section, as the app needs the whole provider. */
+  initial?: string;
+  /** A component from shared/ that draws the field instead; see Settings.tsx. */
+  component?: "reddit";
+};
+type Section = { title: string; group: string; hint?: string; fields: Field[] };
+
+/** What shared.json holds. */
+export type Saved = Record<string, unknown>;
+
+export const SECTIONS: Section[] = [
   {
     title: "Claude",
     group: "AI Providers",
@@ -136,18 +155,18 @@ export const SECTIONS = [
   },
 ];
 
-export const getAt = (object, path) => path.reduce((value, key) => value?.[key], object);
+export const getAt = (object: Saved, path: string[]): string | undefined => path.reduce((value: any, key) => value?.[key], object);
 
 /** What to save: `values` (one per field of a section, undefined when not set) that differ from the `saved` settings. */
-export function changesOf(saved, sections) {
-  const changes = {};
+export function changesOf(saved: Saved, sections: { fields: Field[]; values: (string | undefined)[] }[]): Saved {
+  const changes: Saved = {};
   for (const { fields, values } of sections) {
-    const differs = (f, i) => values[i] !== undefined && values[i] !== (getAt(saved, f.path) ?? f.initial ?? "");
+    const differs = (f: Field, i: number) => values[i] !== undefined && values[i] !== (getAt(saved, f.path) ?? f.initial ?? "");
     const changed = fields.some(differs);
     fields.forEach((f, i) => {
       if (!differs(f, i) && !(changed && f.initial !== undefined)) return;
-      const parent = f.path.slice(0, -1).reduce((o, key) => (o[key] ??= {}), changes);
-      parent[f.path.at(-1)] = values[i];
+      const parent = f.path.slice(0, -1).reduce((o: any, key) => (o[key] ??= {}), changes);
+      parent[f.path.at(-1)!] = values[i];
     });
   }
   return changes;
