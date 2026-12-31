@@ -19,15 +19,17 @@ export type Field = {
   /** A component from shared/ that draws the field instead; see Settings.tsx. */
   component?: "pixiv" | "reddit";
 };
-type Section = {
+export type Section = {
   title: string;
   group: string;
   hint?: string;
   fields: Field[];
   /** A component from shared/ that draws all the fields instead, by the last part of their paths; see Settings.tsx. */
-  component?: "cloudflare" | "imageServer";
+  component?: "claude" | "cloudflare" | "imageServer";
   /** Has ProviderSettings draw the fields, in the same way. */
   provider?: Provider;
+  /** The section whose page this one is on, below it, instead of having its own. */
+  under?: string;
 };
 
 /** What shared.json holds. */
@@ -37,12 +39,17 @@ export const SECTIONS: Section[] = [
   {
     title: "Claude",
     group: "AI Providers",
+    component: "claude",
+    fields: [{ path: ["claude", "path"] }, { path: obsidian("claudeModel") }],
+  },
+  {
+    title: "Habit RPG",
+    group: "AI Providers",
+    under: "Claude",
     fields: [
-      { path: ["claude", "via"], label: "Habit RPG reaches Claude with", options: { code: "My Claude subscription (Claude Code)", api: "API key" }, hint: "Obsidian Clone always uses the subscription." },
-      { path: ["claude", "path"], label: "Claude Code executable", placeholder: "Found automatically" },
+      { path: ["claude", "via"], label: "Reaches Claude with", options: { code: "My Claude subscription (Claude Code)", api: "API key" }, hint: "The subscription uses the executable above." },
       { path: ["claude", "key"], label: "API key", secret: true, placeholder: "sk-ant-…", link: "https://console.anthropic.com" },
-      { path: obsidian("claudeModel"), label: "Model in Obsidian Clone", options: { "": "Default model", fable: "Fable", opus: "Opus", sonnet: "Sonnet", haiku: "Haiku" } },
-      { path: habit("claudeModel"), label: "Model in Habit RPG", options: { "claude-opus-5-5": "Claude Opus 5.5 (best)", "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-haiku-5-5": "Claude Haiku 5.5 (cheapest)" } },
+      { path: habit("claudeModel"), label: "Model", options: { "claude-opus-5-5": "Claude Opus 5.5 (best)", "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-haiku-5-5": "Claude Haiku 5.5 (cheapest)" } },
     ],
   },
   ...PROVIDERS.map((p): Section => ({

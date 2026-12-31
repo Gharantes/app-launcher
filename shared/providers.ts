@@ -69,3 +69,6 @@ export const PROVIDERS: Provider[] = [
   { id: 'lmstudio', name: 'LM Studio (local)', baseUrl: 'http://localhost:1234/v1', local: true },
   { id: 'openai', name: 'Other OpenAI-compatible server', baseUrl: 'http://localhost:8080/v1', local: true }
 ]
+
+// What Obsidian Clone passes to `claude --model`: aliases, each the latest version; '' is Claude Code's default.
+export const CLAUDE_MODELS = { '': 'Default model', fable: 'Fable', opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku' }

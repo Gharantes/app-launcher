@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { ClaudeSettings } from '../../../../shared/ClaudeSettings.tsx'
 import { CloudflareSettings } from '../../../../shared/CloudflareSettings.tsx'
 import { ImageServerSettings } from '../../../../shared/ImageServerSettings.tsx'
 import { PixivSettings } from '../../../../shared/PixivSettings.tsx'
@@ -8,7 +9,6 @@ import { PROVIDERS } from '../../../../shared/providers.ts'
 import { RedditSettings } from '../../../../shared/RedditSettings.tsx'
 import { SettingsSidebar } from '../../../../shared/SettingsSidebar.tsx'
 import type { ApiConfig, Settings } from './api.ts'
-import { Field } from './Field.tsx'
 import { parseReply } from './prompt.ts'
 import { apiOf } from './settings.ts'
 import { SyncPage } from './SyncPage.tsx'
@@ -57,6 +57,10 @@ function toSave(s: Settings): Settings {
 function Dialog({ saved, close }: { saved: Settings; close: () => void }) {
   const [s, setS] = useState(saved)
   const [shown, setShown] = useState(PROVIDERS.find((p) => p.id === saved.ai.provider)?.name ?? (api.phone ? PROVIDERS[0].name : 'Claude'))
+  const [claudeFound, setClaudeFound] = useState('Detecting…')
+  useEffect(() => {
+    if (!api.phone) api.ai.detectClaude().then((p) => setClaudeFound(p ? `Auto-detect: ${p}` : 'Not found — install Claude Code or enter its path'))
+  }, [])
   const save = () => api.settings.set(toSave(s))
 
   const setAi = (change: Partial<Settings['ai']>) => setS((s) => ({ ...s, ai: { ...s.ai, ...change } }))
@@ -65,11 +69,15 @@ function Dialog({ saved, close }: { saved: Settings; close: () => void }) {
 
   const groups: [string, [string, ReactNode][]][] = [
     ['AI Providers', [
-      ...(api.phone ? [] : [['Claude', <>
-        <p className="hint">Uses your Claude subscription: runs `claude -p` with no tools. Log in once by running `claude` in a terminal. Choose the provider and model to use in the AI sidebar.</p>
-        <ClaudePath value={s.ai.claudePath} onChange={(claudePath) => setAi({ claudePath })} />
-        <Tester provider="claude-code" save={save} />
-      </>] as [string, ReactNode]]),
+      ...(api.phone ? [] : [['Claude', (
+        <ClaudeSettings
+          value={{ path: s.ai.claudePath, claudeModel: s.ai.claudeModel }}
+          onChange={({ path, ...change }) => setAi(path === undefined ? change : { claudePath: path })}
+          found={claudeFound}
+        >
+          <Tester provider="claude-code" save={save} />
+        </ClaudeSettings>
+      )] as [string, ReactNode]]),
       ...PROVIDERS.map((p): [string, ReactNode] => {
         const config = apiOf(s.ai, p)
         return [p.name, (
@@ -121,14 +129,6 @@ function Dialog({ saved, close }: { saved: Settings; close: () => void }) {
       </footer>
     </>
   )
-}
-
-function ClaudePath({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const [placeholder, setPlaceholder] = useState('Detecting…')
-  useEffect(() => {
-    api.ai.detectClaude().then((p) => setPlaceholder(p ? `Auto-detect: ${p}` : 'Not found — install Claude Code or enter its path'))
-  }, [])
-  return <Field label="Executable"><input value={value} placeholder={placeholder} onChange={(ev) => onChange(ev.target.value)} /></Field>
 }
 
 // A Test button that saves, then sends a tiny prompt to `provider`.

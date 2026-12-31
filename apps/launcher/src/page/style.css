@@ -38,6 +38,7 @@ aside { position: sticky; top: 0; flex: none; width: 220px; height: 100vh; overf
 aside h1 { margin: 0 10px 12px; }
 form { flex: 0 1 760px; min-width: 0; padding: 24px 24px 0; }
 form h2 { font-size: 20px; }
+form h3 { font-size: 16px; margin: 28px 0 0; }
 section > .field, section > .hint, .shared-settings { margin-top: 12px; }
 label { display: grid; grid-template-columns: 220px 1fr; align-items: center; gap: 12px; }
 .field .hint { margin-left: 232px; }

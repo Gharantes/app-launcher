@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { ClaudeSettings } from "../../../../shared/ClaudeSettings.tsx";
 import { CloudflareSettings } from "../../../../shared/CloudflareSettings.tsx";
 import { ImageServerSettings } from "../../../../shared/ImageServerSettings.tsx";
 import { PixivSettings } from "../../../../shared/PixivSettings.tsx";
@@ -6,10 +7,10 @@ import { ProviderSettings } from "../../../../shared/ProviderSettings.tsx";
 import { RedditSettings } from "../../../../shared/RedditSettings.tsx";
 import { SettingsSidebar } from "../../../../shared/SettingsSidebar.tsx";
 import { errorText, invoke, type Message } from "./api.ts";
-import { changesOf, getAt, SECTIONS, type Field, type Saved } from "./fields.ts";
+import { changesOf, getAt, SECTIONS, type Field, type Saved, type Section } from "./fields.ts";
 
 // By the `component` of a section.
-const PAGES = { cloudflare: CloudflareSettings, imageServer: ImageServerSettings };
+const PAGES = { claude: ClaudeSettings, cloudflare: CloudflareSettings, imageServer: ImageServerSettings };
 // By the `component` of a field.
 const COMPONENTS = { pixiv: PixivSettings, reddit: RedditSettings };
 
@@ -65,21 +66,13 @@ export function useSettings() {
   };
 }
 
-const GROUPS = [...new Set(SECTIONS.map((s) => s.group))].map((group): [string, string[]] => [group, SECTIONS.filter((s) => s.group === group).map((s) => s.title)]);
+const GROUPS = [...new Set(SECTIONS.map((s) => s.group))].map((group): [string, string[]] => [group, SECTIONS.filter((s) => s.group === group && !s.under).map((s) => s.title)]);
 
 export function Settings({ hidden, settings }: { hidden: boolean; settings: ReturnType<typeof useSettings> }) {
   const { saved, values, result, unsaved, edit, save } = settings;
   const [current, setCurrent] = useState(0);
   const section = SECTIONS[current];
   useEffect(() => void scrollTo(0, 0), [current]);
-
-  // For the components that draw all of a section's fields.
-  const Page = section.component && PAGES[section.component];
-  const keys = section.fields.map((f) => f.path.at(-1)!);
-  const whole = {
-    value: Object.fromEntries(keys.map((key, i) => [key, values[current]?.[i] ?? ""])) as any,
-    onChange: (change: Record<string, string>) => Object.entries(change).forEach(([key, value]) => edit(current, keys.indexOf(key), value)),
-  };
 
   function submit(ev: FormEvent) {
     ev.preventDefault();
@@ -93,19 +86,12 @@ export function Settings({ hidden, settings }: { hidden: boolean; settings: Retu
       </aside>
       <form onSubmit={submit}>
         {saved && (
-          <section key={current}>
+          <Fragment key={current}>
             <h2>{section.title}</h2>
-            {section.hint && <p className="hint">{section.hint}</p>}
-            {section.provider ? (
-              <ProviderSettings provider={section.provider} {...whole} />
-            ) : Page ? (
-              <Page {...whole} />
-            ) : section.fields.map((f, i) => {
-              const props = { value: values[current][i], onChange: (value: Value) => edit(current, i, value) };
-              const Shared = f.component && COMPONENTS[f.component];
-              return Shared ? <Shared key={i} value={props.value ?? ""} onChange={props.onChange} /> : <FieldRow key={i} field={f} saved={getAt(saved, f.path)} {...props} />;
-            })}
-          </section>
+            {SECTIONS.map((s, i) => (i === current || s.under === section.title) && (
+              <SectionFields key={s.title} section={s} saved={saved} values={values[i]} edit={(field, value) => edit(i, field, value)} />
+            ))}
+          </Fragment>
         )}
         <footer>
           <p role="status" className={result.error ? "error" : "hint"}>{result.text}</p>
@@ -113,6 +99,31 @@ export function Settings({ hidden, settings }: { hidden: boolean; settings: Retu
         </footer>
       </form>
     </main>
+  );
+}
+
+function SectionFields({ section, saved, values, edit }: { section: Section; saved: Saved; values: Value[]; edit: (field: number, value: Value) => void }) {
+  // For the components that draw all the fields.
+  const Page = section.component && PAGES[section.component];
+  const keys = section.fields.map((f) => f.path.at(-1)!);
+  const whole = {
+    value: Object.fromEntries(keys.map((key, i) => [key, values[i] ?? ""])) as any,
+    onChange: (change: Record<string, string>) => Object.entries(change).forEach(([key, value]) => edit(keys.indexOf(key), value)),
+  };
+  return (
+    <section>
+      {section.under && <h3>{section.title}</h3>}
+      {section.hint && <p className="hint">{section.hint}</p>}
+      {section.provider ? (
+        <ProviderSettings provider={section.provider} {...whole} />
+      ) : Page ? (
+        <Page {...whole} />
+      ) : section.fields.map((f, i) => {
+        const props = { value: values[i], onChange: (value: Value) => edit(i, value) };
+        const Shared = f.component && COMPONENTS[f.component];
+        return Shared ? <Shared key={i} value={props.value ?? ""} onChange={props.onChange} /> : <FieldRow key={i} field={f} saved={getAt(saved, f.path)} {...props} />;
+      })}
+    </section>
   );
 }
 

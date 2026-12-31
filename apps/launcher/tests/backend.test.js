@@ -114,6 +114,7 @@ test("only edited settings are saved, with the whole provider", () => {
   assert.deepEqual(edit({}, "Groq", [url, "", model]), {});
   assert.deepEqual(edit({}, "Groq", [url, "key", model]), { apis: { groq: { baseUrl: url, apiKey: "key", model } } });
   assert.deepEqual(edit({ cloudflare: { accountId: "a", apiToken: "t" } }, "Cloudflare", ["a", ""]), { cloudflare: { apiToken: "" } });
-  assert.deepEqual(edit({}, "Claude", [undefined, "", "", undefined, undefined]), {});
-  assert.deepEqual(edit({}, "Claude", ["code", "", "", "", undefined]), { claude: { via: "code" } });
+  assert.deepEqual(edit({}, "Claude", ["", ""]), {});
+  assert.deepEqual(edit({}, "Habit RPG", [undefined, "", undefined]), {});
+  assert.deepEqual(edit({}, "Habit RPG", ["code", "", undefined]), { claude: { via: "code" } });
 });

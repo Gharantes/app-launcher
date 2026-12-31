@@ -1,4 +1,4 @@
-import { PROVIDERS, type Provider } from '../../../../shared/providers.ts'
+import { CLAUDE_MODELS, PROVIDERS, type Provider } from '../../../../shared/providers.ts'
 import type { ApiConfig, Settings } from './api.ts'
 import { h } from './ui.ts'
 
@@ -26,8 +26,7 @@ export async function textReady(): Promise<boolean> {
 
 const IMAGE_SOURCES = { pollinations: 'Pollinations', cloudflare: 'Cloudflare Workers AI', openai: 'OpenAI-compatible' }
 
-// `claude --model` aliases (each is the latest version) and `--effort` levels; '' is Claude Code's default.
-const CLAUDE_MODELS = { '': 'Default model', fable: 'Fable', opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku' }
+// `claude --effort` levels; '' is Claude Code's default.
 const EFFORTS = { '': 'Default effort', low: 'Low effort', medium: 'Medium effort', high: 'High effort', xhigh: 'Extra high effort', max: 'Max effort' }
 const MODEL_TITLE = 'Claude model, always its latest version'
 const EFFORT_TITLE = 'How hard Claude thinks: more is slower and uses more of your plan, but writes better'

@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { ModelSelect } from './ModelSelect.tsx'
 import type { Provider } from './providers.ts'
 import './settings.css'
 
@@ -6,9 +7,6 @@ type Config = { baseUrl: string; apiKey: string; model: string }
 
 // How to reach one of PROVIDERS, and its model. `children` go below, like a button to test it.
 export function ProviderSettings({ provider: p, value, onChange, children }: { provider: Provider; value: Config; onChange: (change: Partial<Config>) => void; children?: ReactNode }) {
-  // A model not in the list, like one that was retired, stays as an option of its own.
-  const [first] = useState(value.model)
-  const others = p.models ? [...new Set([first, value.model])].filter((model) => !(model in p.models!)) : []
   return (
     <div className="shared-settings">
       <p>Obsidian Clone can write with this. Choose the provider to use in its AI sidebar.</p>
@@ -26,10 +24,7 @@ export function ProviderSettings({ provider: p, value, onChange, children }: { p
       <label>
         <span>Model</span>
         {p.models ? (
-          <select value={value.model} onChange={(ev) => onChange({ model: ev.target.value })}>
-            {Object.entries(p.models).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            {others.map((id) => <option key={id} value={id}>{id}</option>)}
-          </select>
+          <ModelSelect models={p.models} value={value.model} onChange={(model) => onChange({ model })} />
         ) : (
           <input value={value.model} placeholder="The first one the server has" autoComplete="off" spellCheck={false} onChange={(ev) => onChange({ model: ev.target.value })} />
         )}
