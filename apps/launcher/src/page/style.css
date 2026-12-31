@@ -32,14 +32,14 @@ header { display: flex; justify-content: space-between; align-items: center; mar
 progress { width: 100%; margin-top: 8px; accent-color: var(--accent); }
 .hint { color: var(--muted); font-size: 13px; }
 .error { color: var(--error); overflow-wrap: anywhere; }
-#settings { display: flex; max-width: none; padding: 0; }
+#settings { display: flex; justify-content: center; max-width: none; padding: 0; }
 aside { position: sticky; top: 0; flex: none; width: 220px; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 24px 8px; border-right: 1px solid var(--line); }
 aside h1 { margin: 0 10px 12px; }
 aside h2 { margin: 16px 10px 4px; color: var(--muted); font-size: 13px; }
 aside button { flex: none; background: none; border-color: transparent; text-align: left; white-space: normal; }
 aside button:hover, aside button[aria-current] { background: var(--panel); }
 aside button[aria-current] { font-weight: 600; }
-form { flex: 1; min-width: 0; max-width: 760px; margin: 0 auto; padding: 24px 24px 0; }
+form { flex: 0 1 760px; min-width: 0; padding: 24px 24px 0; }
 form h2 { font-size: 20px; }
 section > .field, section > .hint { margin-top: 12px; }
 label { display: grid; grid-template-columns: 220px 1fr; align-items: center; gap: 12px; }
