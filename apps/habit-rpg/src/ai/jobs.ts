@@ -12,7 +12,7 @@ import { HERO_FRAMING, HERO_NEGATIVE, ICON_FRAMING, ICON_NEGATIVE, MONSTER_FRAMI
 
 export const DEFAULT_AI: AiSettings = {
   comfyUrl: "http://127.0.0.1:8188",
-  launcher: "D:\\habit-rpg-ai\\start-comfyui.bat",
+  launcher: "C:\\local-ai\\start-comfyui.bat",
   claudeVia: "code",
   claudeKey: "",
   claudeModel: "claude-opus-5-5",
