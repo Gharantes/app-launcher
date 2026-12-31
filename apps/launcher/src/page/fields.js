@@ -75,6 +75,7 @@ const habit = (...path) => ["apps", "habit-rpg", ...path];
 export const SECTIONS = [
   {
     title: "Claude",
+    group: "AI Providers",
     fields: [
       { path: ["claude", "via"], label: "Habit RPG reaches Claude with", options: { code: "My Claude subscription (Claude Code)", api: "API key" }, hint: "Obsidian Clone always uses the subscription." },
       { path: ["claude", "path"], label: "Claude Code executable", placeholder: "Found automatically" },
@@ -85,6 +86,7 @@ export const SECTIONS = [
   },
   {
     title: "Cloudflare",
+    group: "AI Providers",
     hint: "Obsidian Clone generates images with it.",
     fields: [
       { path: ["cloudflare", "accountId"], label: "Account ID", placeholder: "32-character ID", link: "https://dash.cloudflare.com" },
@@ -93,7 +95,8 @@ export const SECTIONS = [
   },
   ...PROVIDERS.map((p) => ({
     title: p.name,
-    group: "Other AI providers (used by Obsidian Clone)",
+    group: "AI Providers",
+    hint: "Used by Obsidian Clone.",
     fields: [
       { path: ["apis", p.id, "baseUrl"], label: "Address", initial: p.baseUrl, hidden: !p.local },
       { path: ["apis", p.id, "apiKey"], label: "API key", initial: "", secret: true, link: p.link, placeholder: p.local ? "Leave empty for local servers" : "" },

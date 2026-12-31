@@ -142,11 +142,11 @@ const result = h("p", { role: "status" });
 const save = h("button", { className: "primary", textContent: "Save", type: "submit" });
 const updateSave = () => (save.disabled = !Object.keys(collect()).length);
 
-// The sidebar: a button for each section, under the heading of its group.
+// The sidebar: a button for each section, in its group, which can be collapsed.
 let current = 0;
 const links = SECTIONS.map((s, i) => h("button", { textContent: s.title, onclick: () => showSection(i) }));
 document.querySelector("#settings aside").append(
-  ...SECTIONS.flatMap(({ group }, i) => (group && group !== SECTIONS[i - 1]?.group ? [h("h2", { textContent: group }), links[i]] : [links[i]])),
+  ...[...new Set(SECTIONS.map((s) => s.group))].map((group) => h("details", { open: true }, h("summary", { textContent: group }), ...links.filter((_, i) => SECTIONS[i].group === group))),
 );
 
 /** Shows one section. The others stay in the form, with their unsaved edits. */
