@@ -38,6 +38,7 @@ function start() {
     dir,
     programs: join(process.env.LOCALAPPDATA ?? "", "Programs"),
     self,
+    trash: (path) => shell.trashItem(path),
     onProgress(id, value) {
       if (win.isDestroyed()) return;
       win.webContents.send("progress", id, value);

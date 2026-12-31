@@ -1,11 +1,10 @@
-// What the page can ask of the computer: the apps' versions, installing and opening them, and the shared settings.
+// What the page can ask of the computer: the apps' versions, installing and opening them, ComfyUI's models, and the shared settings.
 import { execFile, spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import { chmodSync, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
+import { saveChecked } from "./download.js";
+import { modelCommands } from "./models.js";
 
 const WIN = process.platform === "win32";
 const run = promisify(execFile);
@@ -46,9 +45,10 @@ export async function start(path, args = []) {
 
 /**
  * `dir` holds the shared settings and, on Linux, the apps; `programs` is where Windows installers put them.
+ * `trash` moves a file to the Recycle Bin.
  * `self` is this launcher: its version and, in an installed copy, its path and `restart(path, args)`, which quits after starting a program.
  */
-export function backend({ dir, programs, self, github = "https://github.com", onProgress = () => {} }) {
+export function backend({ dir, programs, self, github = "https://github.com", civitai, trash, onProgress = () => {} }) {
   const file = join(dir, "shared.json");
   const installing = new Set();
   const all = self ? [...APPS, SELF] : APPS;
@@ -100,22 +100,7 @@ export function backend({ dir, programs, self, github = "https://github.com", on
   async function download(release, to, id) {
     const res = await fetch(release.url);
     if (!res.ok) throw new Error(`The download failed: GitHub answered ${res.status}`);
-    const total = Number(res.headers.get("content-length"));
-    const hash = createHash("sha512");
-    let done = 0;
-    await pipeline(
-      Readable.fromWeb(res.body),
-      async function* (chunks) {
-        for await (const chunk of chunks) {
-          hash.update(chunk);
-          done += chunk.length;
-          if (total) onProgress(id, done / total);
-          yield chunk;
-        }
-      },
-      createWriteStream(to),
-    );
-    if (hash.digest("base64") !== release.sha512) throw new Error("The download is damaged. Try again.");
+    await saveChecked(res, to, { algorithm: "sha512", encoding: "base64", expected: release.sha512, onProgress: (value) => onProgress(id, value) });
   }
 
   /** The Windows installer would close the app, losing unsaved work. */
@@ -183,6 +168,8 @@ export function backend({ dir, programs, self, github = "https://github.com", on
       if (!path) throw new Error(`${app.name} is not installed`);
       await start(path);
     },
+
+    ...modelCommands({ settings: read, installing, trash, onProgress, civitai }),
 
     settings: read,
     save_settings: ({ changes }) => save(changes),

@@ -8,7 +8,7 @@ React components that look and work the same in several apps. Each app's Vite bu
 - `ClaudeSettings.tsx`: Claude Code, and the model Obsidian Clone uses with it, in App Launcher and Obsidian Clone. The launcher adds Habit RPG's settings below
 - `CloudflareSettings.tsx` and `ImageServerSettings.tsx`: what generates images, in App Launcher, Obsidian Clone and Habit RPG
 - `ComfySettings.tsx`: ComfyUI, in App Launcher and Obsidian Clone
-- `images/`: the image generator, in Obsidian Clone and Habit RPG. See below
+- `images/`: the image generator, in Obsidian Clone and Habit RPG. See below. App Launcher uses `profiles.ts` to name the ComfyUI models it downloads
 - `PixivSettings.tsx`: the pixiv session, in App Launcher and Obsidian Clone
 - `RedditSettings.tsx`: the Reddit session, in App Launcher and Obsidian Clone
 

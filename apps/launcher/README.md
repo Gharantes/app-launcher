@@ -31,6 +31,12 @@ On Windows it runs the installer silently. On Linux it keeps the AppImage in `~/
 
 The launcher updates itself the same way, from `app-launcher-latest`, and restarts when it's done. Version 0.1.0 can't: install the next one by hand, over it.
 
+## ComfyUI models
+
+The Models page lists the files in ComfyUI's `models` folder, which it finds from the launcher script set in Settings, under ComfyUI. Uninstalling moves a file to the Recycle Bin. Folders added in `extra_model_paths.yaml` aren't read.
+
+Browse searches [Civitai](https://civitai.com) for the checkpoints that Obsidian Clone and Habit RPG can use, without an account. A download goes to `models/checkpoints` once its SHA-256 hash is checked. Those apps tell a model's family from its file name, so the page picks a name that leads to the right one (`fileName` in `src/page/models.ts`). When you add a family to `shared/images/profiles.ts`, add it there and to `BASES` in `src/models.js`.
+
 ## Shared settings
 
 They are in `shared.json`, in `%APPDATA%\app-launcher` (`~/.config/app-launcher` on Linux). **API keys are stored there as plain text.**
