@@ -322,27 +322,6 @@ export async function openSettings(): Promise<void> {
     reddit: { session: redditSession.value.trim() }
   })
 
-  // Export: a book (the open one, in a book window) saved as a .zip of folders of .md files.
-  const [books, current] = await Promise.all([api.books.list(), api.books.current()])
-  const exportBook = select(Object.fromEntries(books.map((b) => [b.id, b.title])), current?.id ?? books[0]?.id ?? '', 'Book to export')
-  const exportResult = h('p', { class: 'hint' })
-  const exportButton = h('button', {
-    textContent: 'Export…',
-    disabled: !books.length,
-    onclick: async () => {
-      exportButton.disabled = true
-      const err = await api.books.export(exportBook.value)
-      exportButton.disabled = false
-      exportResult.className = err ? 'error' : 'hint'
-      exportResult.textContent = err ?? ''
-    }
-  })
-  const exportPage = [
-    h('p', { class: 'hint', textContent: books.length ? 'Saves a book as a .zip: its notes as folders of .md files, with images in attachments/. Import it again from the Library.' : 'There are no books to export yet.' }),
-    field('Book', exportBook),
-    h('div', { class: 'row-input' }, exportButton, exportResult)
-  ]
-
   // About: the installed version and a button that looks for a newer release on GitHub (see RELEASE.md).
   const version = h('p', { class: 'hint' })
   api.app.version().then((v) => (version.textContent = `obsidian-clone ${v}`))
@@ -380,7 +359,6 @@ export async function openSettings(): Promise<void> {
     ['pixiv', pixivPage],
     ['Reddit', redditPage],
     ['Sync', syncPage(s)],
-    ['Export', exportPage],
     ['About', aboutPage]
   ]
   const views = pages.map(([, body, hint]) => h('div', { class: 'settings-page' }, ...(hint ? [h('p', { class: 'hint', textContent: hint })] : []), ...body))

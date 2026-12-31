@@ -6,7 +6,7 @@ A clone of [Obsidian](https://obsidian.md), the Markdown knowledge base app, sha
   of Markdown notes. Books live in one SQLite database (`library.db` in the app's config folder), not in folders.
   The **Assets** button in its ribbon shows every book's images and videos on one page.
 - **Books**: notes are organized in folders, which only group notes: click one to expand or collapse it. Right-click
-  a folder → *New note* / *New folder* to add inside it; drag items to move them. Right-click a book → *Export as .zip* (or use Settings → *Export*) to get it as folders of `.md` files.
+  a folder → *New note* / *New folder* to add inside it; drag items to move them. Right-click a book → *Export as .zip* to get it as folders of `.md` files.
 - **Snippets**: notes that belong to no book, for text you reuse. Write them from the library's **Snippets** button, or from the same
   button in any book; there, right-click one → *Copy text*, or *Insert into note* to put it at the cursor of the note you were in.
 - **Tabs**: open as many notes as you like, or none. Ctrl+click or middle-click a note to open it in a new tab;
