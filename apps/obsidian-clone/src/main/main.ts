@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, type FileFilter, type MenuItemConstructorOptions, type WebContents } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shell, type FileFilter, type MenuItemConstructorOptions, type WebContents } from 'electron'
 import updater from 'electron-updater'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { hostname } from 'node:os'
@@ -268,7 +268,11 @@ async function closeWindows() {
 
 app.on('web-contents-created', (_, contents) => {
   // The page never leaves the app.
-  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  // Links open in the browser.
+  contents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) shell.openExternal(url)
+    return { action: 'deny' }
+  })
   contents.on('will-navigate', (ev) => ev.url.startsWith(PAGE) || ev.preventDefault())
 })
 

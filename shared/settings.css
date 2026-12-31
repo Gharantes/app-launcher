@@ -1,6 +1,14 @@
 .shared-settings { display: grid; gap: 12px; }
-.shared-settings p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.shared-settings > p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .shared-settings label { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 12px; }
 @media (max-width: 600px) {
   .shared-settings label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
+.shared-settings a { color: var(--accent); }
+
+.settings-sidebar details { margin-bottom: 12px; }
+.settings-sidebar summary { padding: 4px 10px; border-radius: 6px; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.settings-sidebar summary:hover { color: inherit; }
+.settings-sidebar button { display: block; width: 100%; margin-top: 2px; padding: 6px 10px; border: 1px solid transparent; background: none; text-align: left; white-space: normal; }
+.settings-sidebar button:hover, .settings-sidebar button[aria-current] { background: color-mix(in srgb, currentColor 7%, transparent); }
+.settings-sidebar button[aria-current] { font-weight: 600; }

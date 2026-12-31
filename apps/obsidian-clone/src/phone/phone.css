@@ -52,8 +52,10 @@
 .phone .dialog button { padding-block: 9px; }
 .phone .dialog.settings { width: 100%; height: 100%; }
 .phone .settings-layout { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
-.phone .settings-layout nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 0 0 6px; border: 0; border-bottom: 1px solid var(--line); }
-.phone .settings-layout nav button { flex: none; }
+.phone .settings-layout nav { padding: 0 0 8px; border: 0; border-bottom: 1px solid var(--line); }
+.phone .settings-layout nav h2 { margin: 0 0 8px; }
+.phone .settings-layout nav select { width: 100%; }
+.phone .settings-page > h2 { display: none; } /* the list above shows it */
 .phone .field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .phone .choices { display: flex; flex-direction: column; gap: 2px; }
 .phone .choices button { border: 0; background: none; text-align: left; }

@@ -297,13 +297,10 @@
       .dialog { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 20px; width: 420px; max-width: 100%; max-height: 76vh; overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
       .dialog.settings { width: 760px; height: 76vh; overflow: hidden; padding: 12px; gap: 6px; }
       .dialog.settings footer { margin-top: 4px; }
-      .settings-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 140px 1fr; gap: 10px; }
-      .settings-layout nav { display: flex; flex-direction: column; gap: 1px; padding-right: 8px; border-right: 1px solid var(--line); }
-      .settings-layout nav button { border: 0; background: none; text-align: left; padding: 5px 8px; }
-      .settings-layout nav button:hover { background: var(--hover); }
-      .settings-layout nav button.on { background: var(--active); font-weight: 600; }
+      .settings-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; }
+      .settings-layout nav { min-height: 0; overflow: auto; padding-right: 8px; border-right: 1px solid var(--line); }
       .settings-page { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
-      .settings-page > .hint:first-child { margin-top: 0; }
+      .settings-layout nav h2 { margin: 0 10px 12px; }
       .dialog h2 { margin: 0 0 6px; font-size: 17px; }
       .dialog h3 { margin: 12px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
       .dialog > input { width: 100%; }
@@ -313,10 +310,6 @@
       .generate > button { align-self: flex-start; }
       .generate img { max-width: 100%; max-height: 45vh; align-self: center; border-radius: 6px; }
       .dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-      .dialog fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-      .dialog details.provider { border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; }
-      .dialog details.provider summary { cursor: pointer; padding: 9px 0; font-weight: 600; }
-      .dialog details.provider[open] { padding-bottom: 12px; }
       .field { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 10px; }
       .field > span { color: var(--muted); }
       .sync-page { display: flex; flex-direction: column; gap: 8px; }

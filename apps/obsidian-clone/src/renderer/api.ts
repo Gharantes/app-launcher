@@ -44,7 +44,7 @@ export type Settings = {
     claudeModel: string
     // `claude --effort` (low … max); empty uses Claude Code's default.
     claudeEffort: string
-    // OpenAI-compatible /chat/completions APIs by provider id (see APIS in settings.ts).
+    // OpenAI-compatible /chat/completions APIs by provider id (see shared/providers.ts).
     apis: Record<string, ApiConfig>
   }
   image: {

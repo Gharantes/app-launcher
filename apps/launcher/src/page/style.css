@@ -36,12 +36,6 @@ progress { width: 100%; margin-top: 8px; accent-color: var(--accent); }
 #settings { display: flex; justify-content: center; max-width: none; padding: 0; }
 aside { position: sticky; top: 0; flex: none; width: 220px; height: 100vh; overflow-y: auto; padding: 24px 8px; border-right: 1px solid var(--line); }
 aside h1 { margin: 0 10px 12px; }
-details { margin-bottom: 12px; }
-summary { padding: 4px 10px; border-radius: 6px; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
-summary:hover { color: var(--text); }
-aside button { display: block; width: 100%; margin-top: 2px; background: none; border-color: transparent; text-align: left; white-space: normal; }
-aside button:hover, aside button[aria-current] { background: var(--panel); }
-aside button[aria-current] { font-weight: 600; }
 form { flex: 0 1 760px; min-width: 0; padding: 24px 24px 0; }
 form h2 { font-size: 20px; }
 section > .field, section > .hint, .shared-settings { margin-top: 12px; }

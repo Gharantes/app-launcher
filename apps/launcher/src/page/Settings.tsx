@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { PixivSettings } from "../../../../shared/PixivSettings.tsx";
+import { ProviderSettings } from "../../../../shared/ProviderSettings.tsx";
 import { RedditSettings } from "../../../../shared/RedditSettings.tsx";
+import { SettingsSidebar } from "../../../../shared/SettingsSidebar.tsx";
 import { errorText, invoke, type Message } from "./api.ts";
 import { changesOf, getAt, SECTIONS, type Field, type Saved } from "./fields.ts";
 
@@ -59,7 +61,7 @@ export function useSettings() {
   };
 }
 
-const GROUPS = [...new Set(SECTIONS.map((s) => s.group))];
+const GROUPS = [...new Set(SECTIONS.map((s) => s.group))].map((group): [string, string[]] => [group, SECTIONS.filter((s) => s.group === group).map((s) => s.title)]);
 
 export function Settings({ hidden, settings }: { hidden: boolean; settings: ReturnType<typeof useSettings> }) {
   const { saved, values, result, unsaved, edit, save } = settings;
@@ -75,23 +77,26 @@ export function Settings({ hidden, settings }: { hidden: boolean; settings: Retu
     <main id="settings" hidden={hidden}>
       <aside aria-label="Settings sections">
         <h1>Settings</h1>
-        {GROUPS.map((group) => (
-          <details key={group} open>
-            <summary>{group}</summary>
-            {SECTIONS.map((s, i) => s.group === group && <button key={s.title} aria-current={i === current ? "page" : undefined} onClick={() => setCurrent(i)}>{s.title}</button>)}
-          </details>
-        ))}
+        <SettingsSidebar groups={GROUPS} current={section.title} onSelect={(title) => setCurrent(SECTIONS.findIndex((s) => s.title === title))} />
       </aside>
       <form onSubmit={submit}>
         {saved && (
           <section key={current}>
             <h2>{section.title}</h2>
             {section.hint && <p className="hint">{section.hint}</p>}
-            {section.fields.map((f, i) => {
+            {section.provider ? (
+              <ProviderSettings
+                provider={section.provider}
+                value={{ baseUrl: values[current][0]!, apiKey: values[current][1]!, model: values[current][2]! }}
+                onChange={(change) => section.fields.forEach((f, i) => {
+                  const value = change[f.path.at(-1) as keyof typeof change];
+                  if (value !== undefined) edit(current, i, value);
+                })}
+              />
+            ) : section.fields.map((f, i) => {
               const props = { value: values[current][i], onChange: (value: Value) => edit(current, i, value) };
-              const before = getAt(saved, f.path);
               const Shared = f.component && COMPONENTS[f.component];
-              return Shared ? <Shared key={i} value={props.value ?? ""} onChange={props.onChange} /> : <FieldRow key={i} field={f} saved={before ?? f.initial} {...props} />;
+              return Shared ? <Shared key={i} value={props.value ?? ""} onChange={props.onChange} /> : <FieldRow key={i} field={f} saved={getAt(saved, f.path)} {...props} />;
             })}
           </section>
         )}
@@ -105,7 +110,6 @@ export function Settings({ hidden, settings }: { hidden: boolean; settings: Retu
 }
 
 function FieldRow({ field: f, saved, value, onChange }: FieldProps & { field: Field; saved: Value }) {
-  if (f.hidden) return null;
   return (
     <div className="field">
       <label>
