@@ -19,8 +19,16 @@ export type Field = {
   /** A component from shared/ that draws the field instead; see Settings.tsx. */
   component?: "pixiv" | "reddit";
 };
-/** A `provider` section has its address, key and model as fields, drawn by ProviderSettings. */
-type Section = { title: string; group: string; hint?: string; provider?: Provider; fields: Field[] };
+type Section = {
+  title: string;
+  group: string;
+  hint?: string;
+  fields: Field[];
+  /** A component from shared/ that draws all the fields instead, by the last part of their paths; see Settings.tsx. */
+  component?: "cloudflare" | "imageServer";
+  /** Has ProviderSettings draw the fields, in the same way. */
+  provider?: Provider;
+};
 
 /** What shared.json holds. */
 export type Saved = Record<string, unknown>;
@@ -50,11 +58,8 @@ export const SECTIONS: Section[] = [
   {
     title: "Cloudflare",
     group: "AI Image Generation",
-    hint: "Obsidian Clone generates images with it.",
-    fields: [
-      { path: ["cloudflare", "accountId"], label: "Account ID", placeholder: "32-character ID", link: "https://dash.cloudflare.com" },
-      { path: ["cloudflare", "apiToken"], label: "API token", secret: true },
-    ],
+    component: "cloudflare",
+    fields: [{ path: ["cloudflare", "accountId"] }, { path: ["cloudflare", "apiToken"] }],
   },
   {
     title: "ComfyUI",
@@ -68,12 +73,8 @@ export const SECTIONS: Section[] = [
   {
     title: "Image server",
     group: "AI Image Generation",
-    hint: "Your own image generator, like stable-diffusion.cpp. Obsidian Clone only uses it when you pick “OpenAI-compatible” to generate an image.",
-    fields: [
-      { path: obsidian("imageServer", "baseUrl"), label: "Address", placeholder: "http://127.0.0.1:8080/v1" },
-      { path: obsidian("imageServer", "model"), label: "Model", placeholder: "Server's default" },
-      { path: obsidian("imageServer", "apiKey"), label: "API key", secret: true, placeholder: "Leave empty for local servers" },
-    ],
+    component: "imageServer",
+    fields: [{ path: obsidian("imageServer", "baseUrl") }, { path: obsidian("imageServer", "apiKey") }, { path: obsidian("imageServer", "model") }],
   },
   {
     title: "pixiv",

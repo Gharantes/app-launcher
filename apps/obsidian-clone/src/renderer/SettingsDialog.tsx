@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { CloudflareSettings } from '../../../../shared/CloudflareSettings.tsx'
+import { ImageServerSettings } from '../../../../shared/ImageServerSettings.tsx'
 import { PixivSettings } from '../../../../shared/PixivSettings.tsx'
 import { ProviderSettings } from '../../../../shared/ProviderSettings.tsx'
 import { PROVIDERS } from '../../../../shared/providers.ts'
@@ -60,9 +62,7 @@ function Dialog({ saved, close }: { saved: Settings; close: () => void }) {
   const setAi = (change: Partial<Settings['ai']>) => setS((s) => ({ ...s, ai: { ...s.ai, ...change } }))
   const setOpenai = (change: Partial<ApiConfig>) => setS((s) => ({ ...s, image: { ...s.image, openai: { ...s.image.openai, ...change } } }))
   const setCloudflare = (change: Partial<Settings['image']['cloudflare']>) => setS((s) => ({ ...s, image: { ...s.image, cloudflare: { ...s.image.cloudflare, ...change } } }))
-  const { openai, cloudflare } = s.image
 
-  const imageHint = <p className="hint">Choose which provider to use when you generate an image.</p>
   const groups: [string, [string, ReactNode][]][] = [
     ['AI Providers', [
       ...(api.phone ? [] : [['Claude', <>
@@ -80,23 +80,9 @@ function Dialog({ saved, close }: { saved: Settings; close: () => void }) {
       })
     ]],
     ['AI Image Generation', [
-      ['Pollinations', <>
-        {imageHint}
-        <p className="hint">Free, with no key or setup. Images get a small watermark.</p>
-      </>],
-      ['Cloudflare', <>
-        {imageHint}
-        <Field label="Account ID"><input value={cloudflare.accountId} placeholder="32-character ID" onChange={(ev) => setCloudflare({ accountId: ev.target.value })} /></Field>
-        <Field label="API token"><input type="password" value={cloudflare.apiToken} placeholder="Paste your API token" onChange={(ev) => setCloudflare({ apiToken: ev.target.value })} /></Field>
-        <p className="hint">Free for about 95 images a day (FLUX.2 klein), no watermark. Sign up at dash.cloudflare.com, then under AI → Workers AI copy the account ID and create a "Workers AI" API token.</p>
-      </>],
-      ['Image server', <>
-        {imageHint}
-        <Field label="Base URL"><input value={openai.baseUrl} onChange={(ev) => setOpenai({ baseUrl: ev.target.value })} /></Field>
-        <Field label="Model"><input value={openai.model} placeholder="Server's default" onChange={(ev) => setOpenai({ model: ev.target.value })} /></Field>
-        <Field label="API key"><input type="password" value={openai.apiKey} placeholder="Leave empty for local servers" onChange={(ev) => setOpenai({ apiKey: ev.target.value })} /></Field>
-        <p className="hint">{'Any OpenAI-compatible one. Calls POST <base URL>/images/generations, e.g. `sd-server --listen-port 8080` from stable-diffusion.cpp.'}</p>
-      </>]
+      ['Pollinations', <p className="hint">Free, with no key or setup. Images get a small watermark. Choose the provider to use when you generate an image.</p>],
+      ['Cloudflare', <CloudflareSettings value={s.image.cloudflare} onChange={setCloudflare} />],
+      ['Image server', <ImageServerSettings value={s.image.openai} onChange={setOpenai} />]
     ]],
     ['Accounts', [
       ['pixiv', <PixivSettings value={s.pixiv.session} onChange={(session) => setS({ ...s, pixiv: { session } })} />],

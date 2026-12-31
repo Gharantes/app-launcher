@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { CloudflareSettings } from "../../../../shared/CloudflareSettings.tsx";
+import { ImageServerSettings } from "../../../../shared/ImageServerSettings.tsx";
 import { PixivSettings } from "../../../../shared/PixivSettings.tsx";
 import { ProviderSettings } from "../../../../shared/ProviderSettings.tsx";
 import { RedditSettings } from "../../../../shared/RedditSettings.tsx";
@@ -6,6 +8,8 @@ import { SettingsSidebar } from "../../../../shared/SettingsSidebar.tsx";
 import { errorText, invoke, type Message } from "./api.ts";
 import { changesOf, getAt, SECTIONS, type Field, type Saved } from "./fields.ts";
 
+// By the `component` of a section.
+const PAGES = { cloudflare: CloudflareSettings, imageServer: ImageServerSettings };
 // By the `component` of a field.
 const COMPONENTS = { pixiv: PixivSettings, reddit: RedditSettings };
 
@@ -69,6 +73,14 @@ export function Settings({ hidden, settings }: { hidden: boolean; settings: Retu
   const section = SECTIONS[current];
   useEffect(() => void scrollTo(0, 0), [current]);
 
+  // For the components that draw all of a section's fields.
+  const Page = section.component && PAGES[section.component];
+  const keys = section.fields.map((f) => f.path.at(-1)!);
+  const whole = {
+    value: Object.fromEntries(keys.map((key, i) => [key, values[current]?.[i] ?? ""])) as any,
+    onChange: (change: Record<string, string>) => Object.entries(change).forEach(([key, value]) => edit(current, keys.indexOf(key), value)),
+  };
+
   function submit(ev: FormEvent) {
     ev.preventDefault();
     save();
@@ -85,14 +97,9 @@ export function Settings({ hidden, settings }: { hidden: boolean; settings: Retu
             <h2>{section.title}</h2>
             {section.hint && <p className="hint">{section.hint}</p>}
             {section.provider ? (
-              <ProviderSettings
-                provider={section.provider}
-                value={{ baseUrl: values[current][0]!, apiKey: values[current][1]!, model: values[current][2]! }}
-                onChange={(change) => section.fields.forEach((f, i) => {
-                  const value = change[f.path.at(-1) as keyof typeof change];
-                  if (value !== undefined) edit(current, i, value);
-                })}
-              />
+              <ProviderSettings provider={section.provider} {...whole} />
+            ) : Page ? (
+              <Page {...whole} />
             ) : section.fields.map((f, i) => {
               const props = { value: values[current][i], onChange: (value: Value) => edit(current, i, value) };
               const Shared = f.component && COMPONENTS[f.component];
