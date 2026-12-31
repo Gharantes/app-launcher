@@ -1,7 +1,7 @@
 // Checks of installing apps and of the shared settings. Run with `npm test`.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +14,12 @@ function tempDir(t) {
   t.after(() => rmSync(dir, { recursive: true }));
   return dir;
 }
+
+test("every app has an icon", (t) => {
+  for (const { id } of backend({ dir: tempDir(t), programs: "", self: { version: "1.0.0" } }).apps()) {
+    assert.ok(existsSync(join(import.meta.dirname, `../src/page/icons/${id}.png`)), id);
+  }
+});
 
 test("update files are read, with relative and full addresses", () => {
   const url = "https://github.com/a/b/releases/latest/download/latest.yml";

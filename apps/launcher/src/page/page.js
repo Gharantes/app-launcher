@@ -86,7 +86,7 @@ function card({ id, name, about, self, fixed }) {
   };
   open.onclick = () => invoke("open", { id }).then(() => say(""), (e) => say(`Couldn't open it: ${e.message}`, true));
 
-  c.el = h("section", { className: "card" }, h("div", {}, h("h2", { textContent: name }), h("p", { className: "hint", textContent: fixed ? `${about}. Only an installed copy can update itself.` : self ? `${about}. Updating restarts it.` : about }), version, progress, message), h("div", { className: "buttons" }, install, open));
+  c.el = h("section", { className: "card" }, h("img", { src: `icons/${id}.png`, alt: "" }), h("div", {}, h("h2", { textContent: name }), h("p", { className: "hint", textContent: fixed ? `${about}. Only an installed copy can update itself.` : self ? `${about}. Updating restarts it.` : about }), version, progress, message), h("div", { className: "buttons" }, install, open));
   return c;
 }
 

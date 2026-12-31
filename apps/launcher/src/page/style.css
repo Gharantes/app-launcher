@@ -16,15 +16,20 @@ nav button { display: flex; padding: 8px; border-color: transparent; color: var(
 nav button:hover, nav button[aria-current] { background: var(--bg); color: var(--text); }
 nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 main { flex: 1; min-width: 0; max-width: 760px; margin: 0 auto; padding: 24px 24px 0; }
+#library { max-width: 1200px; }
 h1 { font-size: 20px; margin: 0; }
 h2 { font-size: 16px; margin: 0; }
 p { margin: 4px 0 0; }
 p:empty { display: none; }
 header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.card, details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
-.card { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px; }
-.card > div:first-child { flex: 1; min-width: 0; }
-.buttons { display: flex; gap: 8px; }
+.card, details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+details { margin-bottom: 8px; }
+#apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; padding-bottom: 24px; }
+.card { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px 16px 16px; text-align: center; }
+.card img { width: 112px; height: 112px; }
+.card > div { width: 100%; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.buttons button { flex: auto; }
 progress { width: 100%; margin-top: 8px; accent-color: var(--accent); }
 .hint { color: var(--muted); font-size: 13px; }
 .error { color: var(--error); overflow-wrap: anywhere; }
