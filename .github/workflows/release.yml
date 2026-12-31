@@ -20,11 +20,6 @@ permissions:
 
 concurrency: release-${{ inputs.app }}
 
-defaults:
-  run:
-    shell: bash
-    working-directory: apps/${{ inputs.app }}
-
 jobs:
   build:
     name: Build ${{ matrix.os }}
@@ -32,6 +27,10 @@ jobs:
       matrix:
         os: ${{ fromJSON(inputs.platforms == 'both' && '["linux","windows"]' || format('["{0}"]', inputs.platforms)) }}
     runs-on: ${{ matrix.os == 'linux' && 'ubuntu-22.04' || 'windows-latest' }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/${{ inputs.app }}
     steps:
       - name: Get the code
         uses: actions/checkout@v4
@@ -75,6 +74,10 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/${{ inputs.app }}
     steps:
       - name: Get the code
         uses: actions/checkout@v4
