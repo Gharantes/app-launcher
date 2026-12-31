@@ -33,9 +33,9 @@ The launcher updates itself the same way, from `app-launcher-latest`, and restar
 
 ## ComfyUI models
 
-The Models page lists the files in ComfyUI's `models` folder, which it finds from the launcher script set in Settings, under ComfyUI. Uninstalling moves a file to the Recycle Bin. Folders added in `extra_model_paths.yaml` aren't read.
+The Models page lists the files in ComfyUI's `models` folder, which it finds from the launcher script set in Settings, under ComfyUI. Each file is looked up on [Civitai](https://civitai.com) by its hash, for its name and image, and kept in `models.json`, beside `shared.json`; the first time takes a while, as the whole file is read. Uninstalling moves a file to the Recycle Bin. Folders added in `extra_model_paths.yaml` aren't read.
 
-Browse searches [Civitai](https://civitai.com) for the checkpoints that Obsidian Clone and Habit RPG can use, without an account. A download goes to `models/checkpoints` once its SHA-256 hash is checked. Those apps tell a model's family from its file name, so the page picks a name that leads to the right one (`fileName` in `src/page/models.ts`). When you add a family to `shared/images/profiles.ts`, add it there and to `BASES` in `src/models.js`.
+Browse searches Civitai for the checkpoints that Obsidian Clone and Habit RPG can use. Many can only be downloaded with an account: its API key goes in Settings, under Civitai. A download goes to `models/checkpoints` once its SHA-256 hash is checked. Those apps tell a model's family from its file name, so the page picks a name that leads to the right one (`fileName` in `src/page/models.ts`). When you add a family to `shared/images/profiles.ts`, add it there and to `BASES` in `src/models.js`.
 
 ## Shared settings
 
@@ -46,6 +46,7 @@ They are in `shared.json`, in `%APPDATA%\app-launcher` (`~/.config/app-launcher`
   "claude": { "via": "code", "path": "", "key": "" },              // via: "code" (subscription) or "api"
   "apis": { "groq": { "baseUrl": "", "model": "", "apiKey": "" } }, // by provider
   "cloudflare": { "accountId": "", "apiToken": "" },
+  "civitai": { "apiKey": "" },                                     // only the launcher uses it
   "apps": {
     "obsidian-clone": { "installed": { "version": "", "path": "" }, "claudeModel": "" /* … */ },
     "habit-rpg": { "installed": { "version": "", "path": "" }, "claudeModel": "" /* … */ },

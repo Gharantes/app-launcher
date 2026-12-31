@@ -1,6 +1,8 @@
 // ComfyUI's models: the installed ones, and checkpoints to download from Civitai.
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { pipeline } from "node:stream/promises";
 import { saveChecked } from "./download.js";
 
 /** The kinds of checkpoint that the apps know how to use (shared/images/profiles.ts), as Civitai names them. */
@@ -16,6 +18,9 @@ export function findComfy(script) {
   const visited = [...text.matchAll(/^\s*@?(?:cd|pushd)\s+(?:\/d\s+)?"?([^"&\r\n]+)/gim)].map((m) => resolve(dir, m[1].trim()));
   return [...visited, dir, join(dir, "ComfyUI")].find((d) => existsSync(join(d, "main.py")) && existsSync(join(d, "models"))) ?? null;
 }
+
+/** A small picture of a version that is fine for everyone, or null. */
+const imageOf = (version) => version.images?.find((i) => i.type === "image" && i.nsfwLevel === 1)?.url.replace("/original=true/", "/width=450/") ?? null;
 
 /** What to show and download of a model in Civitai's answer: its newest version that the apps can use, or null. */
 export function parseModel(item, bases = BASES, versionId) {
@@ -34,7 +39,7 @@ export function parseModel(item, bases = BASES, versionId) {
       version: v.name,
       base: v.baseModel,
       size: Math.round(file.sizeKB * 1024),
-      image: v.images?.find((i) => i.type === "image" && i.nsfwLevel === 1)?.url.replace("/original=true/", "/width=450/") ?? null,
+      image: imageOf(v),
       file: file.name,
       url: file.downloadUrl,
       sha256: file.hashes.SHA256.toLowerCase(),
@@ -43,9 +48,49 @@ export function parseModel(item, bases = BASES, versionId) {
   return null;
 }
 
-/** `settings` reads the shared settings, `trash` moves a file to the Recycle Bin and `installing` has what is being installed. */
-export function modelCommands({ settings, installing, trash, onProgress, civitai = "https://civitai.com" }) {
+/** `dir` is the launcher's own folder, `settings` reads the shared settings, `trash` moves a file to the Recycle Bin and `installing` has what is being installed. */
+export function modelCommands({ dir: own, settings, installing, trash, onProgress, civitai = "https://civitai.com" }) {
   const downloads = new Map(); // what cancels each one, by model id
+
+  // What each installed file is, by its path, as finding out means reading all of it:
+  // { size, mtime, sha256, info }. `info` is null for a file that Civitai doesn't have.
+  const knownFile = join(own, "models.json");
+  let known = {};
+  try {
+    known = JSON.parse(readFileSync(knownFile, "utf8")) ?? {};
+    // Civitai may have it by now.
+    for (const entry of Object.values(known)) if (!entry.info) delete entry.info;
+  } catch {
+    // Missing or damaged: they are looked up again.
+  }
+  let lookups = Promise.resolve();
+
+  /** What is known of a file, unless it changed since. */
+  function recall(dir, path) {
+    const { size, mtimeMs } = statSync(join(dir, path));
+    const entry = Object.hasOwn(known, path) ? known[path] : undefined;
+    return entry?.size === size && entry.mtime === mtimeMs ? entry : { size, mtime: mtimeMs };
+  }
+  function remember(path, entry) {
+    known[path] = entry;
+    writeFileSync(knownFile, JSON.stringify(known, null, 2));
+  }
+
+  async function lookUp(path) {
+    const dir = folder();
+    if (!filesIn(dir).some((f) => f.path === path)) throw new Error(`Not an installed model: ${path}`);
+    const entry = recall(dir, path);
+    if (entry.info !== undefined) return;
+    if (!entry.sha256) {
+      const hash = createHash("sha256");
+      await pipeline(createReadStream(join(dir, path), { highWaterMark: 1 << 20 }), hash);
+      entry.sha256 = hash.digest("hex");
+      remember(path, entry);
+    }
+    const v = await ask(`model-versions/by-hash/${entry.sha256}`, { missing: null });
+    entry.info = v && { id: v.modelId, versionId: v.id, name: v.model.name, version: v.name, base: v.baseModel, image: imageOf(v) };
+    remember(path, entry);
+  }
 
   // shortcut: ignores folders added in extra_model_paths.yaml, read it if models are ever kept elsewhere
   function folder() {
@@ -66,9 +111,11 @@ export function modelCommands({ settings, installing, trash, onProgress, civitai
     return bavail * bsize;
   };
 
-  async function ask(path, signal) {
+  /** `missing` is the answer when Civitai has no such thing; without it, that is an error. */
+  async function ask(path, { signal, missing } = {}) {
     const timeout = AbortSignal.timeout(30000);
     const res = await fetch(`${civitai}/api/v1/${path}`, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+    if (res.status === 404 && missing !== undefined) return missing;
     if (!res.ok) throw new Error(`Civitai answered ${res.status}`);
     return res.json();
   }
@@ -79,7 +126,14 @@ export function modelCommands({ settings, installing, trash, onProgress, civitai
       const checkpoints = join(dir, "checkpoints");
       // Left by a launcher that was closed while downloading.
       if (!downloads.size && existsSync(checkpoints)) for (const name of readdirSync(checkpoints)) if (name.endsWith(PART)) rmSync(join(checkpoints, name), { force: true });
-      return { free: freeIn(dir), files: filesIn(dir) };
+      return { free: freeIn(dir), files: filesIn(dir).map((f) => ({ ...f, info: recall(dir, f.path).info })) };
+    },
+
+    /** Finds out what an installed model is, for `models` to tell. One at a time, as it reads the whole file. */
+    identify_model({ path }) {
+      const lookup = lookups.then(() => lookUp(path));
+      lookups = lookup.catch(() => {});
+      return lookup;
     },
 
     async search_models({ query, base, cursor }) {
@@ -112,20 +166,26 @@ export function modelCommands({ settings, installing, trash, onProgress, civitai
           if (existsSync(path)) throw new Error(`${file} is already installed`);
         };
         checkNew();
-        const model = parseModel(await ask(`models/${Number(id)}`, signal), BASES, versionId);
+        const model = parseModel(await ask(`models/${Number(id)}`, { signal }), BASES, versionId);
         if (!model) throw new Error("Civitai no longer offers this version");
         if (!model.url?.startsWith(`${civitai}/api/download/`)) throw new Error("Civitai gave an unexpected download address");
         if (freeIn(dir) < model.size) throw new Error("There isn't enough free space on the disk");
-        const res = await fetch(model.url, { signal });
+        const apiKey = settings().civitai?.apiKey;
+        // fetch drops the key when Civitai redirects to where the files are.
+        const res = await fetch(model.url, { signal, headers: apiKey ? { authorization: `Bearer ${apiKey}` } : {} });
         // Without an account it's refused, or sent to the page to sign in.
         if (res.status === 401 || res.status === 403 || res.headers.get("content-type")?.startsWith("text/html")) {
           await res.body?.cancel();
-          throw new Error(`Its author only lets people with a Civitai account download it. Download it from its page and put it in ${dir}`);
+          const why = apiKey ? "Civitai didn't let your API key download it. Check the key in Settings, under Civitai." : "Its author only lets people with a Civitai account download it. Add your API key in Settings, under Civitai.";
+          throw new Error(`${why} Or download it from its page and put it in ${dir}`);
         }
         if (!res.ok) throw new Error(`The download failed: Civitai answered ${res.status}`);
         await saveChecked(res, part, { algorithm: "sha256", encoding: "hex", expected: model.sha256, onProgress: (value) => onProgress(key, value), signal });
         checkNew();
         renameSync(part, path);
+        const { version, base, image, sha256 } = model;
+        const { size, mtimeMs } = statSync(path);
+        remember(join("checkpoints", file), { size, mtime: mtimeMs, sha256, info: { id, versionId, name: model.name, version, base, image } });
         return true;
       } catch (e) {
         if (signal.aborted) return false;

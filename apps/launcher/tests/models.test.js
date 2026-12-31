@@ -73,19 +73,30 @@ test("a file's name leads the apps to the model's family", () => {
   const model = { ...parseModel(item()), name: "DreamShaper", version: "8", base: "SD 1.5", file: "DreamShaper8_pruned.safetensors" };
   assert.ok(isInstalled(model, [{ path: "checkpoints\\DreamShaper_8_pruned.safetensors", size: 1 }]));
   assert.ok(isInstalled(model, [{ path: `checkpoints/${fileName(model)}.safetensors`, size: 1 }]));
+  assert.ok(isInstalled(model, [{ path: "checkpoints/renamed.safetensors", size: 1, info: model }]));
   assert.ok(!isInstalled(model, [{ path: "checkpoints/other.safetensors", size: 1 }]));
 });
 
 test("models are searched, installed, cancelled and uninstalled", async (t) => {
   const { dir, checkpoints, script } = comfy(t);
   let change = {};
+  let byHash = null;
   let answer = (res) => res.end("new");
+  const keys = [];
   let asked;
+  const lookups = [];
   const server = createServer((req, res) => {
     const url = new URL(req.url, civitai);
-    if (url.pathname.startsWith("/api/download/")) return answer(res);
+    if (url.pathname.startsWith("/api/download/")) {
+      keys.push(req.headers.authorization);
+      return answer(res);
+    }
     const found = item({ modelVersions: [version({ files: [file({ downloadUrl: `${civitai}/api/download/models/10`, ...change })] })] });
     if (url.pathname === "/api/v1/models/1") return res.end(JSON.stringify(found));
+    if (url.pathname.startsWith("/api/v1/model-versions/by-hash/")) {
+      lookups.push(url.pathname.split("/").at(-1));
+      return byHash ? res.end(JSON.stringify(byHash)) : res.writeHead(404).end();
+    }
     asked = url.searchParams;
     res.end(JSON.stringify({ items: [found, item({ nsfw: true })], metadata: { nextCursor: "5" } }));
   });
@@ -106,7 +117,7 @@ test("models are searched, installed, cancelled and uninstalled", async (t) => {
   b.save_settings({ changes: { apps: { "habit-rpg": { launcher: script } } } });
 
   const old = join("checkpoints", "old.safetensors");
-  assert.deepEqual(b.models().files, [{ path: old, size: 3 }]);
+  assert.deepEqual(b.models().files, [{ path: old, size: 3, info: undefined }]);
   assert.ok(b.models().free > 0);
 
   const { models, cursor } = await b.search_models({ query: "some", base: "Pony", cursor: "2" });
@@ -132,8 +143,12 @@ test("models are searched, installed, cancelled and uninstalled", async (t) => {
   await refused(/damaged/);
   answer = (res) => res.writeHead(401).end();
   await refused(/account/);
+  assert.equal(keys.at(-1), undefined);
+  b.save_settings({ changes: { civitai: { apiKey: "secret" } } });
+  await refused(/didn't let your API key/);
+  assert.equal(keys.at(-1), "Bearer secret");
   answer = (res) => res.writeHead(200, { "content-type": "text/html" }).end("<p>Sign in");
-  await refused(/account/);
+  await refused(/API key/);
 
   answer = (res) => res.writeHead(200, { "content-length": 100 }).write("n");
   onProgress = (key) => {
@@ -145,10 +160,32 @@ test("models are searched, installed, cancelled and uninstalled", async (t) => {
   assert.equal(await install(), false);
   assert.deepEqual(readdirSync(checkpoints), before);
 
-  answer = (res) => res.end("new");
+  // The files are on another server, which must not get the key.
+  const files = createServer((req, res) => {
+    keys.push(req.headers.authorization);
+    res.end("new");
+  });
+  await new Promise((done) => files.listen(0, "127.0.0.1", done));
+  t.after(() => files.close());
+  answer = (res) => res.writeHead(307, { location: `http://127.0.0.1:${files.address().port}/` }).end();
   onProgress = () => {};
   assert.equal(await install(), true);
   assert.equal(readFileSync(join(checkpoints, "Some Pony.safetensors"), "utf8"), "new");
+  assert.deepEqual(keys.slice(-2), ["Bearer secret", undefined]);
+
+  // A download is already known; other files are looked up once, by their hash, and again after a restart when Civitai lacked them.
+  const infoOf = (of, path) => of.models().files.find((f) => f.path === path).info;
+  assert.deepEqual(infoOf(b, join("checkpoints", "Some Pony.safetensors")), { id: 1, versionId: 10, name: "Some model", version: "V6", base: "Pony", image: null });
+  await Promise.all([b.identify_model({ path: old }), b.identify_model({ path: old })]);
+  assert.deepEqual([infoOf(b, old), lookups], [null, [sha256("old").toLowerCase()]]);
+  await assert.rejects(b.identify_model({ path: join("..", "main.py") }), /Not an installed/);
+  byHash = { id: 20, modelId: 2, name: "8", baseModel: "SD 1.5", model: { name: "Old one" }, images: [] };
+  const restarted = backend({ dir, civitai });
+  assert.equal(infoOf(restarted, old), undefined);
+  await restarted.identify_model({ path: old });
+  assert.deepEqual(infoOf(restarted, old), { id: 2, versionId: 20, name: "Old one", version: "8", base: "SD 1.5", image: null });
+  writeFileSync(join(checkpoints, "old.safetensors"), "changed");
+  assert.equal(infoOf(restarted, old), undefined);
 
   writeFileSync(join(checkpoints, "9.launcher-part"), "");
   b.models();

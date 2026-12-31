@@ -2,8 +2,8 @@ import { familyOf, type Family } from "../../../../shared/images/profiles.ts";
 
 /** A checkpoint on Civitai; see parseModel in ../models.js. */
 export type Model = { id: number; versionId: number; name: string; version: string; base: string; size: number; image: string | null; file: string };
-/** An installed model; `path` is inside ComfyUI's models folder. */
-export type ModelFile = { path: string; size: number };
+/** An installed model; `path` is inside ComfyUI's models folder. `info` is null when Civitai doesn't have it, and undefined until it's looked up. */
+export type ModelFile = { path: string; size: number; info?: Omit<Model, "size" | "file"> | null };
 
 /** By Civitai's name: how to show it, and the family the apps must see in the file name. */
 export const BASES: Record<string, { label: string; family: Family }> = {
@@ -30,7 +30,7 @@ export function fileName({ name, version, base }: Pick<Model, "name" | "version"
 
 const plainName = (path: string) => path.replace(/^.*[\\/]/, "").replace(/\.\w+$/, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
-/** Whether a model is among the files, under the name given here or its original one. */
-export const isInstalled = (model: Model, files: ModelFile[]) => files.some(({ path }) => [`${fileName(model)}.safetensors`, model.file].some((name) => plainName(name) === plainName(path)));
+/** Whether a model is among the files. One not looked up yet is told by its name: the one given here or its original one. */
+export const isInstalled = (model: Model, files: ModelFile[]) => files.some(({ path, info }) => info ? info.versionId === model.versionId : [`${fileName(model)}.safetensors`, model.file].some((name) => plainName(name) === plainName(path)));
 
 export const gigabytes = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.ceil(bytes / 1e6)} MB`);

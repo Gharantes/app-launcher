@@ -28,4 +28,9 @@ Ver os modelos instalados no ComfyUI, procurar outros, baixá-los no lugar certo
 
 ## Fora do escopo
 
-LoRAs e outros tipos em Browse (talvez depois, se pedido), conta do Civitai no launcher, atualização de modelos.
+LoRAs e outros tipos em Browse (talvez depois, se pedido), atualização de modelos.
+
+## Mudanças pedidas depois de ver a página
+
+- **Chave de API do Civitai** em Settings (`civitai.apiKey` em `shared.json`), porque 14 dos 39 primeiros modelos em Browse exigem conta. Só vai para o Civitai.
+- **Installed em cards**, como Browse, com imagem e link. O modelo é achado pelo SHA-256 do arquivo, calculado uma vez e guardado em `models.json`.

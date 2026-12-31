@@ -75,6 +75,12 @@ export const SECTIONS: Section[] = [
     fields: [{ path: habit("comfyUrl") }, { path: habit("launcher") }],
   },
   {
+    title: "Civitai",
+    group: "AI Image Generation",
+    hint: "Where the Models page finds models for ComfyUI. Some can only be downloaded with an account, which is free.",
+    fields: [{ path: ["civitai", "apiKey"], label: "API key", secret: true, link: "https://civitai.com/user/account" }],
+  },
+  {
     title: "Image server",
     group: "AI Image Generation",
     component: "imageServer",

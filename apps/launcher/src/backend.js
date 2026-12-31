@@ -169,7 +169,7 @@ export function backend({ dir, programs, self, github = "https://github.com", ci
       await start(path);
     },
 
-    ...modelCommands({ settings: read, installing, trash, onProgress, civitai }),
+    ...modelCommands({ dir, settings: read, installing, trash, onProgress, civitai }),
 
     settings: read,
     save_settings: ({ changes }) => save(changes),

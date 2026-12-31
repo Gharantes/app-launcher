@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { familyOf, modelName } from "../../../../shared/images/profiles.ts";
 import { errorText, invoke } from "./api.ts";
 import { BASES, FAMILIES, fileName, gigabytes, isInstalled, type Model, type ModelFile } from "./models.ts";
@@ -6,7 +6,7 @@ import { BASES, FAMILIES, fileName, gigabytes, isInstalled, type Model, type Mod
 type Installed = { free: number; files: ModelFile[] };
 type Download = { model: Model; progress?: number; error?: string };
 
-const pageOf = (model: Model) => `https://civitai.com/models/${model.id}?modelVersionId=${model.versionId}`;
+const pageOf = (model: Pick<Model, "id" | "versionId">) => `https://civitai.com/models/${model.id}?modelVersionId=${model.versionId}`;
 
 /** ComfyUI's models: the installed ones, and others to download. */
 export function Models({ hidden }: { hidden: boolean }) {
@@ -63,7 +63,7 @@ export function Models({ hidden }: { hidden: boolean }) {
             <button aria-pressed={tab === "installed"} onClick={() => setTab("installed")}>Installed</button>
             <button aria-pressed={tab === "browse"} onClick={() => setTab("browse")}>Browse</button>
           </div>
-          {tab === "installed" && <InstalledModels files={installed.files} refresh={refresh} />}
+          <InstalledModels hidden={hidden || tab !== "installed"} files={installed.files} refresh={refresh} />
           <Browse hidden={hidden || tab !== "browse"} files={installed.files} downloads={downloads} install={install} />
         </>
       )}
@@ -99,12 +99,48 @@ function Downloads({ downloads, onClose }: { downloads: Download[]; onClose: (id
   );
 }
 
-function InstalledModels({ files, refresh }: { files: ModelFile[]; refresh: () => Promise<void> }) {
-  const [asking, setAsking] = useState(""); // the path of the one to confirm
+type CardProps = { image?: string | null; noImage?: string; name: string; link?: string; about: string; details: string; children: ReactNode };
+
+function ModelCard({ image, noImage, name, link, about, details, children }: CardProps) {
+  return (
+    <section className="card">
+      {image ? <img src={image} alt="" loading="lazy" /> : <div className="no-image hint">{noImage}</div>}
+      <div>
+        <h2>{link ? <a href={link} target="_blank">{name}</a> : name}</h2>
+        <p className="hint">{about}</p>
+        <p className="hint">{details}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function InstalledModels({ hidden, files, refresh }: { hidden: boolean; files: ModelFile[]; refresh: () => Promise<void> }) {
+  return (
+    <div hidden={hidden}>
+      {!files.length && <p className="hint">No models installed. Find some in Browse.</p>}
+      <div className="found">
+        {files.map((file) => <InstalledModel key={file.path} hidden={hidden} file={file} refresh={refresh} />)}
+      </div>
+    </div>
+  );
+}
+
+function InstalledModel({ hidden, file: { path, size, info }, refresh }: { hidden: boolean; file: ModelFile; refresh: () => Promise<void> }) {
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [lookupError, setLookupError] = useState("");
+  const unknown = info === undefined;
 
-  async function uninstall(path: string) {
+  // Tries again when the page is opened again.
+  useEffect(() => {
+    if (hidden || !unknown) return;
+    setLookupError("");
+    invoke("identify_model", { path }).then(refresh, (e) => setLookupError(errorText(e)));
+  }, [hidden, unknown, path]);
+
+  async function uninstall() {
     setBusy(true);
     setError("");
     try {
@@ -113,36 +149,33 @@ function InstalledModels({ files, refresh }: { files: ModelFile[]; refresh: () =
       setError(errorText(e));
     }
     await refresh();
-    setAsking("");
+    setAsking(false);
     setBusy(false);
   }
-  if (!files.length) return <p className="hint">No models installed. Find some in Browse.</p>;
+  const file = modelName(path);
+  const kind = path.split(/[\\/]/)[0];
   return (
-    <>
+    <ModelCard
+      image={info?.image}
+      noImage={info ? "No image" : !unknown ? "Not on Civitai" : lookupError ? `Couldn't look it up: ${lookupError}` : "Looking it up on Civitai…"}
+      name={info?.name ?? file}
+      link={info ? pageOf(info) : undefined}
+      about={info ? file : ""}
+      details={`${kind === "checkpoints" ? FAMILIES[familyOf(path)] : kind} · ${gigabytes(size)}`}
+    >
       <p className="error" role="alert">{error}</p>
-      <ul className="models">
-        {files.map(({ path, size }) => {
-          const kind = path.split(/[\\/]/)[0];
-          return (
-            <li key={path}>
-              <div>
-                <strong>{modelName(path)}</strong>
-                <p className="hint">{kind === "checkpoints" ? FAMILIES[familyOf(path)] : kind} · {gigabytes(size)}</p>
-              </div>
-              {asking === path ? (
-                <>
-                  <span>Move it to the Recycle Bin?</span>
-                  <button autoFocus disabled={busy} onClick={() => setAsking("")}>Keep</button>
-                  <button className="primary" disabled={busy} onClick={() => uninstall(path)}>Uninstall</button>
-                </>
-              ) : (
-                <button aria-label={`Uninstall ${modelName(path)}`} disabled={busy} onClick={() => setAsking(path)}>Uninstall</button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </>
+      {asking && <p>Move it to the Recycle Bin?</p>}
+      <div className="buttons">
+        {asking ? (
+          <>
+            <button autoFocus disabled={busy} onClick={() => setAsking(false)}>Keep</button>
+            <button className="primary" disabled={busy} onClick={uninstall}>Uninstall</button>
+          </>
+        ) : (
+          <button aria-label={`Uninstall ${file}`} onClick={() => setAsking(true)}>Uninstall</button>
+        )}
+      </div>
+    </ModelCard>
   );
 }
 
@@ -196,19 +229,13 @@ function Browse({ hidden, files, downloads, install }: BrowseProps) {
           const download = downloads[model.id];
           const loading = !!download && !download.error;
           return (
-            <section className="card" key={model.id}>
-              {model.image ? <img src={model.image} alt="" loading="lazy" /> : <div className="no-image" />}
-              <div>
-                <h2><a href={pageOf(model)} target="_blank">{model.name}</a></h2>
-                <p className="hint">{model.version}</p>
-                <p className="hint">{BASES[model.base].label} · {gigabytes(model.size)}</p>
-              </div>
+            <ModelCard key={model.id} image={model.image} noImage="No image" name={model.name} link={pageOf(model)} about={model.version} details={`${BASES[model.base].label} · ${gigabytes(model.size)}`}>
               <div className="buttons">
                 <button className={has ? undefined : "primary"} disabled={has || loading} aria-label={`${has ? "Installed" : "Install"}: ${model.name}`} onClick={() => install(model)}>
                   {has ? "Installed" : loading ? "Downloading…" : "Install"}
                 </button>
               </div>
-            </section>
+            </ModelCard>
           );
         })}
       </div>
