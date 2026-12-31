@@ -104,14 +104,25 @@ export const SECTIONS = [
     ],
   })),
   {
+    title: "Pixiv",
+    group: "Accounts",
+    hint: "Obsidian Clone downloads R-18 works with it. Public ones don't need it.",
+    fields: [{ path: obsidian("pixiv", "session"), label: "Session", secret: true, placeholder: "PHPSESSID cookie" }],
+  },
+  {
+    title: "Reddit",
+    group: "Accounts",
+    hint: "Obsidian Clone needs it to download images from Reddit posts.",
+    fields: [{ path: obsidian("reddit", "session"), label: "Session", secret: true, placeholder: "reddit_session cookie" }],
+  },
+  {
     title: "Obsidian Clone",
     group: "Only in one app",
+    hint: "Your own image generator, like stable-diffusion.cpp. Only used when you pick “OpenAI-compatible” to generate an image.",
     fields: [
       { path: obsidian("imageServer", "baseUrl"), label: "Image server address", placeholder: "http://127.0.0.1:8080/v1" },
       { path: obsidian("imageServer", "model"), label: "Image server model", placeholder: "Server's default" },
       { path: obsidian("imageServer", "apiKey"), label: "Image server API key", secret: true, placeholder: "Leave empty for local servers" },
-      { path: obsidian("pixiv", "session"), label: "Pixiv session", secret: true, placeholder: "PHPSESSID cookie" },
-      { path: obsidian("reddit", "session"), label: "Reddit session", secret: true, placeholder: "reddit_session cookie" },
     ],
   },
   {
