@@ -1,7 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ask } from "@tauri-apps/plugin-dialog";
-import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
-import { listen } from "@tauri-apps/api/event";
+import { ask, listen } from "./backend";
 import {
   addPlaySession,
   deleteGame,
@@ -67,10 +65,8 @@ const routeId = () => {
   return m ? Number(m[1]) : null;
 };
 
-// Notificação do sistema; pede permissão na primeira vez.
-const notify = async (title: string, body: string) => {
-  if ((await isPermissionGranted()) || (await requestPermission()) === "granted") sendNotification({ title, body });
-};
+// Notificação do sistema.
+const notify = (title: string, body: string) => new Notification(title, { body });
 
 function App() {
   const [games, setGames] = useState<Game[]>([]);
@@ -139,14 +135,13 @@ function App() {
   }, []);
 
   // Registra a sessão quando um jogo aberto pelo app fecha, se durou pelo menos 1 minuto.
-  useEffect(() => {
-    const unlisten = listen<{ gameId: number; startedAt: number; seconds: number }>("game-exited", ({ payload }) => {
-      if (payload.seconds >= 60) run(() => addPlaySession(payload.gameId, payload.startedAt, payload.seconds))();
-    });
-    return () => {
-      unlisten.then((stop) => stop());
-    };
-  }, []);
+  useEffect(
+    () =>
+      listen<{ gameId: number; startedAt: number; seconds: number }>("game-exited", (session) => {
+        if (session.seconds >= 60) run(() => addPlaySession(session.gameId, session.startedAt, session.seconds))();
+      }),
+    [],
+  );
 
   useEffect(() => {
     const onHash = () => setOpenId(routeId());
@@ -251,9 +246,9 @@ function App() {
       const hits = after.filter((g) => hitIds.has(g.id));
       if (hits.length === 1) {
         const g = hits[0];
-        await notify(`${g.name} no preço-alvo`, money(cheapest(g), g.currency ?? "BRL"));
+        notify(`${g.name} no preço-alvo`, money(cheapest(g), g.currency ?? "BRL"));
       } else if (hits.length > 1) {
-        await notify(`${hits.length} jogos no preço-alvo`, hits.map((g) => g.name).join(", "));
+        notify(`${hits.length} jogos no preço-alvo`, hits.map((g) => g.name).join(", "));
       }
     })();
     setRefreshing(false);

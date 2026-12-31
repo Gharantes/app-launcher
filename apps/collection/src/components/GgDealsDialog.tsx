@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../backend";
 import { GG_KEY } from "../ggdeals";
 import { readText, savePref } from "../prefs";
 import type { Run } from "./common";

@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
-import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
-import { relaunch } from "@tauri-apps/plugin-process";
-import { check } from "@tauri-apps/plugin-updater";
+import { ask, invoke, listen, message, open, readTextFile, save, writeTextFile } from "../backend";
 import { exportBackup, type BackupProgress, mergeDemos, resetLibrary, restoreBackup, type List, type SavedFilter } from "../db";
 import { parseBackup } from "../backup";
 import type { Run } from "./common";
@@ -87,7 +84,7 @@ export function Sidebar({ lists, savedFilters, activeSaved, onLoadSaved, onDelet
   });
 
   const onImport = run(async () => {
-    const path = await open({ multiple: false, directory: false, filters: BACKUP_FILTER });
+    const path = await open({ filters: BACKUP_FILTER });
     if (!path) return;
     const backup = parseBackup(await readTextFile(path));
     const ok = await ask(
@@ -115,15 +112,22 @@ export function Sidebar({ lists, savedFilters, activeSaved, onLoadSaved, onDelet
 
   // Procura versão nova nas releases do GitHub e oferece atualizar e reiniciar.
   const onCheckUpdate = run(async () => {
-    const update = await check();
-    if (!update) {
+    const version = await invoke<string | null>("check_update");
+    if (!version) {
       await message("Você já está na versão mais recente.", { title: "Atualizações" });
       return;
     }
-    const ok = await ask(`Versão ${update.version} disponível. Atualizar e reiniciar agora?`, { title: "Atualizações" });
+    const ok = await ask(`Versão ${version} disponível. Atualizar e reiniciar agora?`, { title: "Atualizações" });
     if (!ok) return;
-    await update.downloadAndInstall();
-    await relaunch();
+    await withProgress("Atualizar", async (progress) => {
+      const stop = listen<number>("update-progress", (percent) => progress("Baixando", percent, 100));
+      try {
+        await invoke("install_update");
+      } finally {
+        stop();
+      }
+      return "Reiniciando…";
+    });
   });
 
   const onReset = run(async () => {

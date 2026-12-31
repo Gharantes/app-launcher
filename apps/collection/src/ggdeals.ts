@@ -1,4 +1,4 @@
-import { fetch } from "@tauri-apps/plugin-http";
+import { fetch } from "./backend.ts";
 
 // Preços de um jogo na gg.deals, em centavos (BRL). Pela busca por appid da Steam, são da versão Steam.
 export type GgPrices = {

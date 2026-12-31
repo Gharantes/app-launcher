@@ -18,7 +18,7 @@ export type Backup = {
 
 // Backups antigos não têm a lista de status: usam os de fábrica.
 const on = { check_releases: 1, check_demos: 1 };
-// Igual a STATUS_CHECKS do db.ts (que não dá para importar aqui: carrega o Tauri).
+// Igual a STATUS_CHECKS do db.ts (que não dá para importar aqui: os testes não acham os imports dele).
 const CHECKS = ["check_releases", "check_demos"] as const;
 export const DEFAULT_STATUSES: StatusDef[] = [
   { key: "backlog", label: "Backlog", ...on },

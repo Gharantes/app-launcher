@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../backend";
 import { setNews as saveNews, setReleaseDate, setReleaseStage, type Game } from "../db";
 import { releaseNotice } from "../games";
 import { readPref, savePref } from "../prefs";

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ask, message, open as openFile } from "@tauri-apps/plugin-dialog";
-import { readFile } from "@tauri-apps/plugin-fs";
+import { ask, message, open as openFile, readFile } from "../backend";
 import { addNote, deleteNote, listNotes, setNoteBody, setNoteTitle, type Note } from "../db";
 import { formatBytes } from "../games";
 import { NotesEditor } from "./NotesEditor";
@@ -55,7 +54,7 @@ const chooseImage = async (original: string, type: string, bytes: number) => {
     `A imagem tem ${img.naturalWidth}×${img.naturalHeight} e ${formatBytes(bytes)}.\n\n` +
       `Diminuir: até ${MAX_SIDE} px no maior lado, em WebP (bem menor, quase sem perda visível).\n` +
       "Original: guarda o arquivo como está.",
-    { title: "Inserir imagem", kind: "info", buttons: { yes: "Diminuir", no: "Original", cancel: "Cancelar" } },
+    { title: "Inserir imagem", kind: "info", buttons: ["Diminuir", "Original", "Cancelar"] },
   );
   if (answer === "Original") return original;
   if (answer !== "Diminuir") return null;
@@ -106,8 +105,6 @@ export function NotesPanel({ gameId, run }: { gameId: number; run: Run }) {
 
   const createImage = async () => {
     const path = await openFile({
-      multiple: false,
-      directory: false,
       title: "Escolha uma imagem",
       filters: [{ name: "Imagem", extensions: Object.keys(IMAGE_TYPES) }],
     });

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
+import { invoke, open } from "../backend";
 import {
   deleteEvent,
   refreshGgDeals,
@@ -89,7 +88,7 @@ function Body({ game, events, sessions, lists, inList, run, error, onCloseError,
 
   const linkExe = () =>
     run(async () => {
-      const path = await open({ multiple: false, directory: false, title: "Escolha o executável do jogo" });
+      const path = await open({ title: "Escolha o executável do jogo" });
       if (path) await setLaunch(game.id, "exe", path);
     })();
 

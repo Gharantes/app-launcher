@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { ask, open } from "@tauri-apps/plugin-dialog";
+import { ask, invoke, open } from "../backend";
 import { setSavePath, type Game } from "../db";
 import { formatBytes } from "../games";
 

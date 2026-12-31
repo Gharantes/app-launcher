@@ -25,23 +25,21 @@ App desktop para organizar sua coleção de jogos em listas, no estilo das cole�
 
 ## Rodar
 
-Requisitos: Node 24, Rust e os [pré-requisitos do Tauri](https://tauri.app/start/prerequisites/).
+Requisito: Node 24.
 
 ```sh
 npm install
-npm run tauri dev
+npm run app    # reabra depois de mudar electron/
 ```
 
 ## Outros comandos
 
 ```sh
-npm test                         # testes do front
-cargo test --manifest-path src-tauri/Cargo.toml  # testes do Rust
-npm run tauri build              # gera o instalador
+npm test          # testes da página e do backend
+npm run bundle    # gera o instalador, em release/
 ```
 
-O build de release assina a atualização; ele precisa da chave privada no ambiente:
-`export TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/collection.key)"`.
+Com `COLLECTION_DIR=<pasta>` no ambiente, o app usa essa pasta no lugar da coleção de verdade.
 
 Para publicar uma versão com instaladores, veja [RELEASE.md](RELEASE.md).
 
@@ -62,8 +60,8 @@ Banco SQLite `collection.db` em:
 - Windows: `%APPDATA%\com.gharantes.collection\`
 - macOS: `~/Library/Application Support/com.gharantes.collection/`
 
-Os backups de saves ficam em `saves/` dentro da pasta de dados do app (`~/.local/share/com.gharantes.collection/` no Linux).
+Os backups de saves ficam em `saves/`, na mesma pasta (no Linux, em `~/.local/share/com.gharantes.collection/`). As preferências e a chave da gg.deals ficam em `browser/`.
 
 ## Stack
 
-Tauri 2, React 19, TypeScript, Vite, SQLite (`tauri-plugin-sql`) e CodeMirror 6.
+Electron, React 19, TypeScript, Vite, SQLite (`node:sqlite`) e CodeMirror 6. O backend fica em `electron/`.

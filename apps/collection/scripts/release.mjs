@@ -1,14 +1,8 @@
 // Faz a release descrita em RELEASE.md.
 // Uso: npm run release -- <patch|minor|major|x.y.z>
 import { execSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
-
-const FILES = {
-  pkg: "package.json",
-  tauri: "src-tauri/tauri.conf.json",
-  cargo: "src-tauri/Cargo.toml",
-};
 
 function run(cmd) {
   console.log(`\n> ${cmd}`);
@@ -33,18 +27,12 @@ function nextVersion(current, arg) {
   fail("informe patch, minor, major ou uma versão x.y.z (ex.: npm run release -- minor)");
 }
 
-function replaceVersion(file, regex, version) {
-  const text = readFileSync(file, "utf8");
-  if (!regex.test(text)) fail(`versão não encontrada em ${file}`);
-  writeFileSync(file, text.replace(regex, (_, before) => `${before}${version}"`));
-}
-
 // 1. Conferências
 if (out("git rev-parse --abbrev-ref HEAD") !== "main") fail("mude para a branch main");
 if (out("git status --porcelain")) fail("há mudanças sem commit");
 run("git pull --ff-only");
 
-const current = JSON.parse(readFileSync(FILES.tauri, "utf8")).version;
+const current = JSON.parse(readFileSync("package.json", "utf8")).version;
 const version = nextVersion(current, process.argv[2]);
 const tag = `collection-v${version}`;
 
@@ -57,16 +45,11 @@ rl.close();
 if (answer.trim().toLowerCase() !== "s") fail("cancelado");
 
 run("npm test");
-run("cargo test --manifest-path src-tauri/Cargo.toml");
 
 // 2 e 3. Sobe a versão e faz o commit
 if (version !== current) {
-  replaceVersion(FILES.pkg, /("version":\s*")[^"]+"/, version);
-  replaceVersion(FILES.tauri, /("version":\s*")[^"]+"/, version);
-  replaceVersion(FILES.cargo, /(\[package\][^[]*?\nversion\s*=\s*")[^"]+"/, version);
-  run("npm install --package-lock-only --silent");
-  run("cargo check --manifest-path src-tauri/Cargo.toml");
-  run(`git add ${Object.values(FILES).join(" ")} package-lock.json src-tauri/Cargo.lock`);
+  run(`npm version ${version} --no-git-tag-version`);
+  run("git add package.json package-lock.json");
   run(`git commit -m "Versão ${version}"`);
 }
 
@@ -95,8 +78,7 @@ try {
 
 const assets = out(`gh release view ${tag} --json assets --jq ".assets[].name"`).split("\n");
 console.log(`\nArquivos da release:\n  ${assets.join("\n  ")}`);
-if (!assets.includes("latest.json")) fail("a release não tem latest.json");
-if (!assets.some((a) => a.endsWith(".sig"))) fail("a release não tem arquivos .sig");
+if (!assets.includes("latest.yml")) fail("a release não tem latest.yml");
 
 console.log(`\nRelease publicada: https://github.com/Gharantes/app-launcher/releases/tag/${tag}`);
 console.log("Teste em Configurações -> Procurar atualizações numa versão anterior instalada.");

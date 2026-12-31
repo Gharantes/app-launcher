@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ask } from "../backend";
 import { addList, deleteList, type List } from "../db";
 import type { Run } from "./common";
 

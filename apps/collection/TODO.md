@@ -4,13 +4,12 @@ Ideias já discutidas. Antes de sugerir algo novo, conferir aqui para não repet
 
 ## Pendente
 
-- [ ] Salvar a chave de assinatura como secret do `app-launcher` (necessário para releases com atualização):
-      `gh secret set TAURI_SIGNING_PRIVATE_KEY -R Gharantes/app-launcher < ~/.tauri/collection.key`
-- [ ] Depois da primeira release pelo `app-launcher`, publicar o `latest.json` dela no repositório antigo (ver RELEASE.md)
+- [ ] Publicar a primeira versão com Electron e trocar a 1.0.7 por ela à mão (ver RELEASE.md)
 
 ## Feito
 
 - Setup Tauri 2 + React + TypeScript + Vite + SQLite, igual ao price-tracker-v2
+- Troca do Tauri pelo Electron, como os outros apps: mesma pasta de dados e mesmo banco; as preferências (e a chave da gg.deals) vêm do WebView2 na primeira abertura; só uma cópia do app por vez
 - Listas (um jogo em várias), nota de 0 a 10
 - Status: Backlog, Jogando, Terminado, Abandonado
 - "Registrar Status" em Configurações: adicionar e apagar status (apagar tira o status dos jogos e apaga o histórico dele); vão no backup

@@ -1,4 +1,4 @@
-import Database from "@tauri-apps/plugin-sql";
+import { invoke } from "./backend";
 import { capsule, fetchItems, fetchPrices, fetchRelease, type SteamApp } from "./steam";
 import type { Backup } from "./backup";
 import { fetchGgDeals } from "./ggdeals";
@@ -54,10 +54,13 @@ export type Note = { id: number; game_id: number; title: string; body: string; i
 export type SavedFilter = { id: number; name: string; filter: string };
 export type GameLink = { id: number; game_id: number; url: string };
 
-// Mesma URL das migrations em src-tauri/src/lib.rs.
-let db: Promise<Database> | null = null;
+// O banco fica no backend (electron/db.js), que já abre com as migrations aplicadas.
+const db = {
+  select: <T>(sql: string, params?: unknown[]) => invoke<T>("db_select", { sql, params }),
+  execute: (sql: string, params?: unknown[]) => invoke<{ rowsAffected: number; lastInsertId: number }>("db_execute", { sql, params }),
+};
 
-export const getDb = () => (db ??= Database.load("sqlite:collection.db"));
+export const getDb = async () => db;
 
 export const listGames = async () =>
   (await getDb()).select<Game[]>("SELECT * FROM games ORDER BY name");

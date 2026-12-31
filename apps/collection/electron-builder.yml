@@ -1,0 +1,23 @@
+appId: com.gharantes.collection
+productName: Collection
+directories:
+  output: release
+  buildResources: icons
+files:
+  - dist
+  - electron
+  - icons/icon.png
+  - package.json
+# O electron-builder escreve o latest.yml, que o "Procurar atualizações" lê.
+publish:
+  provider: generic
+  url: https://github.com/Gharantes/app-launcher/releases/download/collection-latest
+win:
+  target: nsis
+  artifactName: collection-${version}-setup.${ext}
+nsis:
+  differentialPackage: false
+linux:
+  target: AppImage
+  category: Game
+  artifactName: collection-${version}.${ext}

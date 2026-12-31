@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { message } from "@tauri-apps/plugin-dialog";
+import { message } from "../backend";
 import { addGame, gameBySteamId, setDemo, setReleaseDate, setReleaseStage } from "../db";
 import { capsule, fetchItem, fetchPrices, fetchRelease, searchSteam, type SteamApp, type SteamPrice } from "../steam";
 import { Price, type Run } from "./common";
