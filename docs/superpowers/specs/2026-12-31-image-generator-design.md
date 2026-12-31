@@ -129,14 +129,14 @@ generateImage()   (sem tela) ───┘
 Os apps são programas separados: guardam as configurações em lugares diferentes e falam com a IA de texto de formas diferentes. Cada um se conecta **uma vez**, ao iniciar, e nunca em cada uso:
 
 ```ts
-connectImages({ settings, saveChoice, writeText, drawOnline })
+connectImages({ settings, saveChoice, writeText, background })
 ```
 
 | Conexão | O que faz |
 |---|---|
 | `settings`, `saveChoice` | Lê endereços e quais fontes estão configuradas; guarda a última fonte e o modelo |
 | `writeText` | Manda um texto à IA que o app já usa. As instruções enviadas vêm do componente |
-| `drawOnline` | Repassa o pedido ao processo de fundo do app, que roda o código compartilhado das três fontes online. A página não consegue chamar todas elas diretamente, e no Obsidian Clone a chave do servidor fica escondida dela |
+| `background` | Repassa pedidos ao processo de fundo do app, que roda o código compartilhado das quatro fontes: desenhar, progresso, cancelar e listar modelos. A página do Obsidian Clone é proibida de acessar outros endereços, até o ComfyUI, e não vê a chave do servidor de imagens |
 
 É como um `provideImages(...)` no `app.config.ts`: configura uma vez, e o componente funciona em qualquer tela.
 
@@ -149,8 +149,8 @@ shared/images/
 ├── engine.ts            passos, fila, progresso, generateImage(), connectImages()
 ├── prompts.ts           instruções para a IA, por kind e por fonte
 ├── profiles.ts          ajustes de cada modelo do ComfyUI (vem do Habit RPG)
-├── comfy.ts             ComfyUI (vem do Habit RPG)
-└── online.ts            Pollinations, Cloudflare e OpenAI-compatible (vem do Obsidian Clone)
+├── comfy.ts             ComfyUI, no processo de fundo (vem do Habit RPG)
+└── online.ts            as fontes online, no processo de fundo: Pollinations, Cloudflare e OpenAI-compatible (vem do Obsidian Clone)
 ```
 
 Somem dos apps:
@@ -196,7 +196,7 @@ As telas do Obsidian Clone que abrem a janela não são React. Uma função pequ
 
 Os apps continuam funcionando ao fim de cada etapa.
 
-**A conferir na etapa 1:** o processo de fundo do Habit RPG é JavaScript sem build e não enxerga `shared/`. O plano é empacotá-lo com o Vite, como o do Obsidian Clone. Também é preciso confirmar que as regras de segurança da página do Obsidian Clone permitem falar com o ComfyUI.
+**A conferir na etapa 1:** o processo de fundo do Habit RPG é JavaScript sem build e não enxerga `shared/`. O plano é empacotá-lo com o Vite, como o do Obsidian Clone. O ComfyUI, que hoje é chamado pela página do Habit RPG, também passa para o processo de fundo.
 
 ## Alternativas
 
