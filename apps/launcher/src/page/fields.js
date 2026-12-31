@@ -84,15 +84,6 @@ export const SECTIONS = [
       { path: habit("claudeModel"), label: "Model in Habit RPG", options: { "claude-opus-5-5": "Claude Opus 5.5 (best)", "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-haiku-5-5": "Claude Haiku 5.5 (cheapest)" } },
     ],
   },
-  {
-    title: "Cloudflare",
-    group: "AI Providers",
-    hint: "Obsidian Clone generates images with it.",
-    fields: [
-      { path: ["cloudflare", "accountId"], label: "Account ID", placeholder: "32-character ID", link: "https://dash.cloudflare.com" },
-      { path: ["cloudflare", "apiToken"], label: "API token", secret: true },
-    ],
-  },
   ...PROVIDERS.map((p) => ({
     title: p.name,
     group: "AI Providers",
@@ -104,6 +95,34 @@ export const SECTIONS = [
     ],
   })),
   {
+    title: "Cloudflare",
+    group: "AI Image Generation",
+    hint: "Obsidian Clone generates images with it.",
+    fields: [
+      { path: ["cloudflare", "accountId"], label: "Account ID", placeholder: "32-character ID", link: "https://dash.cloudflare.com" },
+      { path: ["cloudflare", "apiToken"], label: "API token", secret: true },
+    ],
+  },
+  {
+    title: "ComfyUI",
+    group: "AI Image Generation",
+    hint: "Habit RPG generates its pictures with it.",
+    fields: [
+      { path: habit("comfyUrl"), label: "Address", placeholder: "http://127.0.0.1:8188" },
+      { path: habit("launcher"), label: "Launcher (.bat)" },
+    ],
+  },
+  {
+    title: "Image server",
+    group: "AI Image Generation",
+    hint: "Your own image generator, like stable-diffusion.cpp. Obsidian Clone only uses it when you pick “OpenAI-compatible” to generate an image.",
+    fields: [
+      { path: obsidian("imageServer", "baseUrl"), label: "Address", placeholder: "http://127.0.0.1:8080/v1" },
+      { path: obsidian("imageServer", "model"), label: "Model", placeholder: "Server's default" },
+      { path: obsidian("imageServer", "apiKey"), label: "API key", secret: true, placeholder: "Leave empty for local servers" },
+    ],
+  },
+  {
     title: "Pixiv",
     group: "Accounts",
     hint: "Obsidian Clone downloads R-18 works with it. Public ones don't need it.",
@@ -114,24 +133,6 @@ export const SECTIONS = [
     group: "Accounts",
     hint: "Obsidian Clone needs it to download images from Reddit posts.",
     fields: [{ path: obsidian("reddit", "session"), label: "Session", secret: true, placeholder: "reddit_session cookie" }],
-  },
-  {
-    title: "Obsidian Clone",
-    group: "Only in one app",
-    hint: "Your own image generator, like stable-diffusion.cpp. Only used when you pick “OpenAI-compatible” to generate an image.",
-    fields: [
-      { path: obsidian("imageServer", "baseUrl"), label: "Image server address", placeholder: "http://127.0.0.1:8080/v1" },
-      { path: obsidian("imageServer", "model"), label: "Image server model", placeholder: "Server's default" },
-      { path: obsidian("imageServer", "apiKey"), label: "Image server API key", secret: true, placeholder: "Leave empty for local servers" },
-    ],
-  },
-  {
-    title: "Habit RPG",
-    group: "Only in one app",
-    fields: [
-      { path: habit("comfyUrl"), label: "ComfyUI address", placeholder: "http://127.0.0.1:8188" },
-      { path: habit("launcher"), label: "ComfyUI launcher (.bat)" },
-    ],
   },
 ];
 
