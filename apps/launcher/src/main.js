@@ -13,15 +13,15 @@ const PAGE = pathToFileURL(page).href;
 
 // Only an installed copy can update itself; on Linux that is the AppImage.
 const path = process.platform === "linux" ? process.env.APPIMAGE : app.getPath("exe");
-const self = app.isPackaged && path && {
-  version: app.getVersion(),
-  path,
-  async restart(program, args) {
+const self = { version: app.getVersion() };
+if (app.isPackaged && path) {
+  self.path = path;
+  self.restart = async (program, args) => {
     await startProgram(program, args);
     app.releaseSingleInstanceLock(); // or the new version would exit, finding this one open
     app.quit();
-  },
-};
+  };
+}
 
 function start() {
   Menu.setApplicationMenu(null);

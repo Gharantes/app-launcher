@@ -17,7 +17,7 @@ export const APPS = [
   { id: "collection", name: "Collection", about: "Organizes your game collection, in Portuguese" },
   { id: "smartgit-clone", name: "SmartGit Clone", about: "Git client" },
 ];
-const SELF = { id: "app-launcher", name: "App Launcher", about: "This app. Updating restarts it." };
+const SELF = { id: "app-launcher", name: "App Launcher", about: "This app" };
 
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -46,7 +46,7 @@ export async function start(path, args = []) {
 
 /**
  * `dir` holds the shared settings and, on Linux, the apps; `programs` is where Windows installers put them.
- * `self` is the installed launcher, if this is it: its version and path, and `restart(path, args)`, which quits after starting a program.
+ * `self` is this launcher: its version and, in an installed copy, its path and `restart(path, args)`, which quits after starting a program.
  */
 export function backend({ dir, programs, self, github = "https://github.com", onProgress = () => {} }) {
   const file = join(dir, "shared.json");
@@ -136,12 +136,13 @@ export function backend({ dir, programs, self, github = "https://github.com", on
   }
 
   return {
-    apps: () => all.map((app) => ({ id: app.id, name: app.name, about: app.about, self: app === SELF, installed: installed(app) })),
+    apps: () => all.map((app) => ({ id: app.id, name: app.name, about: app.about, self: app === SELF, fixed: app === SELF && !self.restart, installed: installed(app) })),
     latest: async ({ id }) => (await latest(appOf(id)))?.version ?? null,
 
     /** Installs or updates an app to its newest release. The launcher itself restarts at the end. */
     async install({ id }) {
       const app = appOf(id);
+      if (app === SELF && !self.restart) throw new Error("Only the installed launcher can update itself");
       if (installing.has(id)) throw new Error(`${app.name} is already being installed`);
       // Restarting would cut another install short.
       if (installing.has(SELF.id) || (app === SELF && installing.size)) throw new Error("Wait for the other installation to finish");

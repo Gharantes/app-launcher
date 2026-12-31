@@ -31,7 +31,8 @@ for (const tab of tabs) {
 const cards = new Map();
 const newer = (a, b) => a.localeCompare(b, "en", { numeric: true }) > 0;
 
-function card({ id, name, about, self }) {
+// `fixed`: this launcher runs from source, so it has nothing to update.
+function card({ id, name, about, self, fixed }) {
   const version = h("p", { className: "version" });
   const message = h("p", { role: "status" });
   const progress = h("progress", { max: 1, hidden: true, ariaLabel: `Downloading ${name}` });
@@ -47,10 +48,10 @@ function card({ id, name, about, self }) {
     const { installed, latest } = c;
     const update = installed && latest && (!installed.version || newer(latest, installed.version));
     version.textContent = [
-      installed ? `Installed: ${installed.version ?? "open it once to see the version"}` : "Not installed",
+      fixed ? `Running from source: ${installed.version}` : installed ? `Installed: ${installed.version ?? "open it once to see the version"}` : "Not installed",
       latest && `Latest: ${latest}`,
     ].filter(Boolean).join(" · ");
-    install.hidden = !latest || (installed && !update);
+    install.hidden = fixed || !latest || (installed && !update);
     install.textContent = installed ? `Update to ${latest}` : "Install";
     install.className = "primary";
     open.hidden = !installed || self;
@@ -85,7 +86,7 @@ function card({ id, name, about, self }) {
   };
   open.onclick = () => invoke("open", { id }).then(() => say(""), (e) => say(`Couldn't open it: ${e.message}`, true));
 
-  c.el = h("section", { className: "card" }, h("div", {}, h("h2", { textContent: name }), h("p", { className: "hint", textContent: about }), version, progress, message), h("div", { className: "buttons" }, install, open));
+  c.el = h("section", { className: "card" }, h("div", {}, h("h2", { textContent: name }), h("p", { className: "hint", textContent: fixed ? `${about}. Only an installed copy can update itself.` : self ? `${about}. Updating restarts it.` : about }), version, progress, message), h("div", { className: "buttons" }, install, open));
   return c;
 }
 

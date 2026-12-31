@@ -81,8 +81,10 @@ test("the launcher updates itself and restarts, and nothing else installs meanwh
   const setup = join(dir, "app-launcher-setup.exe");
   assert.deepEqual(started, [process.platform === "win32" ? [setup, ["--updated", "/S", "--force-run"], "new"] : [path, [], "new"]]);
 
-  // The next start removes the installer, and a copy run from source isn't offered updates.
-  assert.ok(!backend({ dir, programs: dir }).apps().some((a) => a.self));
+  // The next start removes the installer, and a copy run from source can't update.
+  const source = backend({ dir, programs: dir, self: { version: "1.0.0" } });
+  assert.deepEqual([b, source].map((x) => x.apps().at(-1).fixed), [false, true]);
+  await assert.rejects(source.install({ id: "app-launcher" }), /Only the installed/);
   assert.ok(!readdirSync(dir).some((name) => name.endsWith(".exe")));
 });
 
