@@ -12,9 +12,9 @@ Each is its own npm project: run `npm install` and the commands in its README in
 
 ## Releases
 
-Each app except SmartGit Clone, which has no releases, and Collection, whose releases are still in [its old repo](https://github.com/Gharantes/collection/releases), has its own version, its own workflow in [.github/workflows](.github/workflows) and its own tags:
+Each app except SmartGit Clone, which has no releases, has its own version, its own workflow in [.github/workflows](.github/workflows) and its own tags:
 
 - `<app>-v1.2.3` holds the installers of a version.
-- `<app>-latest` holds only the update files (`latest.yml`, `latest-linux.yml`), which point at the newest version's installers. The launcher and the updaters of Obsidian Clone and Mochi Clone read them, so never delete it. The launcher itself has none.
+- `<app>-latest` holds only the update files (`latest.yml`, `latest-linux.yml`, or `latest.json` for Collection), which point at the newest version's installers. The launcher and the updaters of Obsidian Clone, Mochi Clone and Collection read them, so never delete it. The launcher itself has none.
 
 GitHub's own "Latest" release is always the launcher's.

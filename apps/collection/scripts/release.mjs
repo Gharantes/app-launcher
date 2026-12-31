@@ -39,15 +39,6 @@ function replaceVersion(file, regex, version) {
   writeFileSync(file, text.replace(regex, (_, before) => `${before}${version}"`));
 }
 
-function hasGh() {
-  try {
-    out("gh --version");
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 // 1. Conferências
 if (out("git rev-parse --abbrev-ref HEAD") !== "main") fail("mude para a branch main");
 if (out("git status --porcelain")) fail("há mudanças sem commit");
@@ -55,9 +46,9 @@ run("git pull --ff-only");
 
 const current = JSON.parse(readFileSync(FILES.tauri, "utf8")).version;
 const version = nextVersion(current, process.argv[2]);
-const tag = `v${version}`;
+const tag = `collection-v${version}`;
 
-if (out(`git tag -l ${tag}`)) fail(`a tag ${tag} já existe`);
+run("gh auth status");
 if (out(`git ls-remote --tags origin refs/tags/${tag}`)) fail(`a tag ${tag} já existe no GitHub`);
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -79,28 +70,23 @@ if (version !== current) {
   run(`git commit -m "Versão ${version}"`);
 }
 
-// 4. Tag e push
-run(`git tag ${tag}`);
-run("git push");
-run(`git push origin ${tag}`);
+// 4. Push e início do build
+run("git push origin main");
+
+let runId = "";
+for (let i = 0; i < 5 && !runId; i++) {
+  try {
+    runId = out(
+      `gh api -X POST "repos/{owner}/{repo}/actions/workflows/release-collection.yml/dispatches" -f ref=main -F return_run_details=true --jq .workflow_run_id`,
+    );
+  } catch {
+    // O GitHub demora alguns segundos para notar um workflow recém-enviado.
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+if (!runId) fail("não deu para iniciar o workflow Release collection; confira a aba Actions");
 
 // 5 e 6. Acompanha o build e confere a release
-const releasesUrl = `https://github.com/Gharantes/collection/releases/tag/${tag}`;
-if (!hasGh()) {
-  console.log(`\nTag enviada. Acompanhe na aba Actions e confira a release em ${releasesUrl}`);
-  process.exit(0);
-}
-
-const sha = out("git rev-parse HEAD");
-let runId = "";
-for (let i = 0; i < 20 && !runId; i++) {
-  await new Promise((r) => setTimeout(r, 3000));
-  runId = out(
-    `gh run list --workflow release.yml --commit ${sha} --limit 1 --json databaseId --jq ".[0].databaseId"`,
-  );
-}
-if (!runId) fail(`o workflow Release não apareceu; confira a aba Actions`);
-
 try {
   run(`gh run watch ${runId} --exit-status`);
 } catch {
@@ -112,5 +98,5 @@ console.log(`\nArquivos da release:\n  ${assets.join("\n  ")}`);
 if (!assets.includes("latest.json")) fail("a release não tem latest.json");
 if (!assets.some((a) => a.endsWith(".sig"))) fail("a release não tem arquivos .sig");
 
-console.log(`\nRelease ${tag} publicada: ${releasesUrl}`);
+console.log(`\nRelease publicada: https://github.com/Gharantes/app-launcher/releases/tag/${tag}`);
 console.log("Teste em Configurações -> Procurar atualizações numa versão anterior instalada.");

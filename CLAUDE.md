@@ -7,7 +7,7 @@ Each folder is its own npm project, with its own lockfile: run `npm` commands in
 - `apps/habit-rpg`: habit tracker with RPG progression
 - `apps/mochi-clone`: flashcards with spaced repetition
 - `apps/smartgit-clone`: Git client, made with Tauri (Rust). It has no releases and shares nothing with the others
-- `apps/collection`: game collection organizer, in Portuguese, made with Tauri (Rust). It shares nothing with the others, and its releases still come from the `Gharantes/collection` repo, so don't run its `npm run release` here
+- `apps/collection`: game collection organizer, in Portuguese, made with Tauri (Rust). It shares nothing with the others except the release setup
 - `sync-server`: the Cloudflare Worker that Obsidian Clone and Habit RPG sync through
 
 ## What the projects share
@@ -17,7 +17,7 @@ When you change one of these, change every side in the same commit:
 - **`shared.json`**: its format and rules are in `apps/launcher/README.md`. Used by `apps/launcher/src/backend.js` and `src/page/fields.js`, `apps/obsidian-clone/src/main/shared.ts`, `apps/mochi-clone/src/main/shared.ts`, and `apps/habit-rpg/electron/shared.js` and `src/ai/shared.ts`.
 - **AI providers and models**: `apps/launcher/src/page/fields.js` repeats those in `apps/obsidian-clone/src/renderer/settings.ts`.
 - **The sync service**: `sync-server/worker.js`, used by `apps/obsidian-clone/src/main/syncRemote.ts` and `apps/habit-rpg/electron/sync.js`.
-- **Releases**: see `README.md`. The launcher and the updaters of Obsidian Clone and Mochi Clone read the `<app>-latest` releases.
+- **Releases**: see `README.md`. The launcher and the updaters of Obsidian Clone, Mochi Clone and Collection read the `<app>-latest` releases.
 
 The ids `obsidian-clone`, `habit-rpg` and `mochi-clone` name data folders, sync paths and installs, so don't rename them.
 

@@ -4,8 +4,9 @@ Ideias já discutidas. Antes de sugerir algo novo, conferir aqui para não repet
 
 ## Pendente
 
-- [ ] Salvar a chave de assinatura como secret do repositório (necessário para releases com atualização):
-      `gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/collection.key`
+- [ ] Salvar a chave de assinatura como secret do `app-launcher` (necessário para releases com atualização):
+      `gh secret set TAURI_SIGNING_PRIVATE_KEY -R Gharantes/app-launcher < ~/.tauri/collection.key`
+- [ ] Depois da primeira release pelo `app-launcher`, publicar o `latest.json` dela no repositório antigo (ver RELEASE.md)
 
 ## Feito
 
@@ -39,8 +40,8 @@ Ideias já discutidas. Antes de sugerir algo novo, conferir aqui para não repet
 - Página de estatísticas
 - "Calendário de jogo" nas estatísticas: navega por mês; barras do tempo jogado por jogo no mês (8 cores, resto em "Outros") e uma linha de 24 h por dia com cada sessão no seu horário (cortada na meia-noite; hover mostra jogo, início–fim e duração)
 - Atualização do app pelas releases do GitHub: só manual, pelo botão "Procurar atualizações" em Configurações (antes procurava ao abrir)
-- Ícone próprio, README, testes simples, CI simples (só front), release por tag `v*`
-- Release só para Windows (Linux e macOS desligados por enquanto), reaproveitando o cache de build do Rust aquecido na `main` (warm-cache.yml)
+- Ícone próprio, README, testes simples, CI simples (só front), release pelo `npm run release`, no repositório `app-launcher`
+- Release só para Windows (Linux e macOS desligados por enquanto), reaproveitando o cache de build do Rust da release anterior
 - `App.tsx` dividido em componentes
 - Botão para fechar a mensagem de erro
 - Checkboxes "Early Access" e "Pre-release" (um ou outro) na página do jogo; marcar um libera a "Release Date"

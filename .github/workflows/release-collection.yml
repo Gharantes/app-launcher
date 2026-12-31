@@ -1,0 +1,94 @@
+name: Release collection
+
+# Started by `npm run release`; see apps/collection/RELEASE.md.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: release-collection
+
+defaults:
+  run:
+    working-directory: apps/collection
+
+jobs:
+  # Windows only for now. Linux would need the webkit2gtk packages.
+  build:
+    name: Build windows-latest
+    runs-on: windows-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/collection/package-lock.json
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Reuse the last Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/collection/src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run the tests
+        run: npm test
+
+      - name: Build and sign the installers
+        run: npm run tauri build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+
+      - name: Upload the installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-latest
+          path: |
+            apps/collection/src-tauri/target/release/bundle/*/*.msi
+            apps/collection/src-tauri/target/release/bundle/*/*.exe
+            apps/collection/src-tauri/target/release/bundle/*/*.sig
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Download the installers
+        uses: actions/download-artifact@v8
+        with:
+          path: apps/collection/downloaded
+          merge-multiple: true
+
+      # Fails when this version was already released.
+      - name: Publish the release
+        run: |
+          mkdir installers
+          find downloaded -type f -exec mv -t installers {} +
+          version=$(node -p "require('./package.json').version")
+          tag="collection-v$version"
+          node scripts/update-file.mjs installers "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"
+          gh release create "$tag" installers/* --target "$GITHUB_SHA" --latest=false --title "collection v$version" --notes ""
+
+      # Last, so that apps never see an update whose installers are missing.
+      - name: Point the update file at this release
+        run: |
+          gh release view collection-latest > /dev/null 2>&1 ||
+            gh release create collection-latest --target "$GITHUB_SHA" --latest=false --title "collection update files" --notes "Read by the app to find updates. Don't delete."
+          gh release upload collection-latest installers/latest.json --clobber
