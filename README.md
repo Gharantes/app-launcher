@@ -8,7 +8,7 @@
 - [Collection](apps/collection): organizes your game collection, in Portuguese
 - [Sync service](sync-server): keeps Obsidian Clone and Habit RPG the same on all your computers
 
-Each is its own npm project: run `npm install` and the commands in its README inside its folder. SmartGit Clone uses pnpm and Rust instead, and Collection also needs Rust; see their READMEs.
+Each is its own npm project: run `npm install` and the commands in its README inside its folder. SmartGit Clone uses pnpm instead, and Collection also needs Rust; see their READMEs.
 
 ## Releases
 

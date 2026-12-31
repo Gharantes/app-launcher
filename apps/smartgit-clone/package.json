@@ -3,20 +3,18 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri",
-    "test": "node --test src/*.test.ts"
-  },
-  "dependencies": {
-    "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-dialog": "^2",
-    "@tauri-apps/plugin-opener": "^2"
+    "test": "node --test src/*.test.ts tests/*.test.js",
+    "app": "node electron/dev.js",
+    "bundle": "pnpm build && electron-builder --publish never"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "typescript": "~6.0.3",
     "vite": "^8.0.16"
   }

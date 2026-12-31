@@ -6,7 +6,7 @@ Each folder is its own npm project, with its own lockfile: run `npm` commands in
 - `apps/obsidian-clone`: Markdown notes and books, on the desktop and Android
 - `apps/habit-rpg`: habit tracker with RPG progression
 - `apps/mochi-clone`: flashcards with spaced repetition
-- `apps/smartgit-clone`: Git client, made with Tauri (Rust). It has no releases and shares nothing with the others
+- `apps/smartgit-clone`: Git client. It has no releases and shares nothing with the others
 - `apps/collection`: game collection organizer, in Portuguese, made with Tauri (Rust). It shares nothing with the others except the release setup
 - `sync-server`: the Cloudflare Worker that Obsidian Clone and Habit RPG sync through
 

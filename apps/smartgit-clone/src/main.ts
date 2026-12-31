@@ -1,6 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { open } from "@tauri-apps/plugin-dialog";
+import { invoke, listen } from "./backend.ts";
 import { layout, parentLanes, type GraphCommit, type GraphRow } from "./graph.ts";
 import { describe, type FileStatus } from "./status.ts";
 import { parseDiff, sideBySide, wordDiff, type DiffLine, type Segment } from "./diff.ts";
@@ -1074,7 +1072,7 @@ window.addEventListener("DOMContentLoaded", () => {
     commitStaged();
   });
   $("#browse").addEventListener("click", async () => {
-    const path = await open({ directory: true, title: "Open repository" });
+    const path = await invoke<string | null>("pick_folder", { title: "Open repository" });
     if (path) openRepo(path);
   });
   const askpass = $<HTMLDialogElement>("#askpass-dialog");
@@ -1084,14 +1082,14 @@ window.addEventListener("DOMContentLoaded", () => {
     invoke("askpass_answer", { id, answer });
     nextPrompt();
   });
-  listen<string>("git-progress", (e) => {
-    if (stoppable && stoppable === repo) setStatus(e.payload);
+  listen<string>("git-progress", (line) => {
+    if (stoppable && stoppable === repo) setStatus(line);
   });
   $("#stop").addEventListener("click", () => {
     if (stoppable) invoke("stop_remote", { repo: stoppable }).catch((e) => setStatus(String(e)));
   });
-  listen<{ id: number; prompt: string }>("askpass", (e) => {
-    prompts.push(e.payload);
+  listen<{ id: number; prompt: string }>("askpass", (prompt) => {
+    prompts.push(prompt);
     nextPrompt();
   });
   $("#diff-mode").addEventListener("click", () => {

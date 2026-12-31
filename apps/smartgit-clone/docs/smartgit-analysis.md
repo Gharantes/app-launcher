@@ -116,10 +116,10 @@ From `lib/askpass.sh`, `lib/ssh.sh`, `lib/smartssh.sh` and the classes in
   sshj), which asks for passphrases in the UI.
 - Not seen: any secret that proves a connection comes from SmartGit's own helper, beyond the ids.
 
-What this means for 7.4: the same shape works here. The Tauri app listens on a loopback port, sets
+What this means for 7.4: the same shape works here. The app listens on a loopback port, sets
 `GIT_ASKPASS` (and `SSH_ASKPASS` with `SSH_ASKPASS_REQUIRE=force` for 9.20) to a helper, and the
-helper relays the prompt to the app and prints the answer. The helper can be the app binary itself,
-started in a "relay only" mode by an environment variable, so nothing extra has to ship.
+helper relays the prompt to the app and prints the answer. The helper is `electron/askpass.sh`, which
+runs `electron/askpass.js` with the app's own Electron working as plain Node.
 
 ## Partly staged files
 
@@ -150,4 +150,3 @@ merges too, which runs `git merge --continue` with git's default merge message.
 
 - Confirm whether SmartGit reads objects and packfiles in Java or only the index and refs.
   This decides how much of a fast reader we need before milestone 1 feels responsive.
-- Pick our stack (e.g. Tauri, Qt, or JVM + SWT/JavaFX); the analysis does not constrain it.
