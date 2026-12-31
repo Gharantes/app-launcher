@@ -1,8 +1,5 @@
-import { redditSettings } from '../../../../shared/reddit-settings.ts'
 import type { ApiConfig, Settings } from './api.ts'
-import { parseReply } from './prompt.ts'
-import { syncPage } from './sync.ts'
-import { h, modal } from './ui.ts'
+import { h } from './ui.ts'
 
 const { api } = window
 
@@ -79,10 +76,8 @@ export const APIS: ApiInfo[] = [
 ]
 
 // A provider's saved settings over its defaults.
-const apiOf = (ai: Settings['ai'], a: ApiInfo) =>
+export const apiOf = (ai: Settings['ai'], a: ApiInfo) =>
   ({ baseUrl: a.baseUrl, model: Object.keys(a.models)[0] ?? '', apiKey: '', ...(ai.apis[a.id] as ApiConfig | undefined) })
-
-const field = (label: string, ...control: (Node | string)[]) => h('label', { class: 'field' }, h('span', { textContent: label }), ...control)
 
 // Claude Code is a program on the computer.
 const AI_SOURCES: Record<string, string> = { ...(!api.phone && { 'claude-code': 'Claude Code' }), ...Object.fromEntries(APIS.map((a) => [a.id, a.name])) }
@@ -219,159 +214,4 @@ export function imagePicker(): HTMLSelectElement {
   }
   load()
   return sel
-}
-
-// A collapsible provider section, open when it's the one in use.
-const section = (name: string, open: boolean, ...body: Node[]) =>
-  h('details', { class: 'provider', open }, h('summary', { textContent: name }), h('fieldset', {}, ...body))
-
-// Settings dialog: one section per provider with how to reach it (executable, API key, server URL).
-// Which provider and model to use is picked in the AI sidebar, or when generating an image.
-export async function openSettings(): Promise<void> {
-  let s: Settings = await api.settings.get()
-
-  // A Test button that saves, then sends a tiny prompt to `provider`.
-  const tester = (provider: string) => {
-    const result = h('p', { class: 'hint' })
-    const test = h('button', {
-      textContent: 'Test',
-      onclick: async () => {
-        s = await api.settings.set(collect())
-        result.className = 'hint'
-        result.textContent = 'Testing…'
-        test.disabled = true
-        const r = await api.ai.test(provider)
-        test.disabled = false
-        result.className = 'error' in r ? 'error' : 'hint ok'
-        result.textContent = 'error' in r ? r.error : `✓ ${parseReply(r.text).reply}`
-      }
-    })
-    return h('div', { class: 'row-input' }, test, result)
-  }
-
-  const claudePath = h('input', { value: s.ai.claudePath, placeholder: 'Detecting…' })
-  api.ai.detectClaude().then((p) => (claudePath.placeholder = p ? `Auto-detect: ${p}` : 'Not found — install Claude Code or enter its path'))
-  const claude = section('Claude Code', s.ai.provider === 'claude-code',
-    field('Executable', claudePath),
-    h('p', { class: 'hint', textContent: 'Uses your Claude subscription: runs `claude -p` with no tools. Log in once by running `claude` in a terminal.' }),
-    tester('claude-code')
-  )
-
-  const apis = APIS.map((a) => {
-    const cfg = apiOf(s.ai, a)
-    const baseUrl = h('input', { value: cfg.baseUrl, placeholder: a.baseUrl })
-    const apiKey = h('input', { type: 'password', value: cfg.apiKey, placeholder: a.local ? 'Leave empty for local servers' : 'Paste your API key' })
-    const el = section(a.name, s.ai.provider === a.id,
-      ...(a.local ? [field('Base URL', baseUrl)] : []),
-      field('API key', apiKey),
-      ...(a.key ? [h('p', { class: 'hint', textContent: `Get a key at ${a.key}` })] : []),
-      tester(a.id)
-    )
-    const value = () => ({ ...cfg, baseUrl: (a.local && baseUrl.value.trim()) || a.baseUrl, apiKey: apiKey.value.trim() })
-    return { id: a.id, el, value }
-  })
-
-  const imageUrl = h('input', { value: s.image.openai.baseUrl })
-  const imageModel = h('input', { value: s.image.openai.model, placeholder: "Server's default" })
-  const imageKey = h('input', { type: 'password', value: s.image.openai.apiKey, placeholder: 'Leave empty for local servers' })
-  const pollinations = section('Pollinations', s.image.provider === 'pollinations',
-    h('p', { class: 'hint', textContent: 'Free, with no key or setup. Images get a small watermark.' })
-  )
-  const cfAccount = h('input', { value: s.image.cloudflare.accountId, placeholder: '32-character ID' })
-  const cfToken = h('input', { type: 'password', value: s.image.cloudflare.apiToken, placeholder: 'Paste your API token' })
-  const cloudflare = section('Cloudflare Workers AI', s.image.provider === 'cloudflare',
-    field('Account ID', cfAccount),
-    field('API token', cfToken),
-    h('p', { class: 'hint', textContent: 'Free for about 95 images a day (FLUX.2 klein), no watermark. Sign up at dash.cloudflare.com, then under AI → Workers AI copy the account ID and create a "Workers AI" API token.' })
-  )
-  const imageOpenai = section('OpenAI-compatible image server', s.image.provider === 'openai',
-    field('Base URL', imageUrl),
-    field('Model', imageModel),
-    field('API key', imageKey),
-    h('p', { class: 'hint', textContent: 'Calls POST <base URL>/images/generations, e.g. `sd-server --listen-port 8080` from stable-diffusion.cpp.' })
-  )
-
-  // pixiv: the session cookie that lets "Add from pixiv" download R-18 works.
-  const pixivSession = h('input', { type: 'password', value: s.pixiv.session, placeholder: 'Paste your PHPSESSID cookie' })
-  const pixivPage = [
-    h('p', { class: 'hint', textContent: 'Public works download without this. For R-18 works, log in at pixiv.net in your browser (with R-18 viewing turned on in your pixiv settings), open the developer tools (F12) → Application/Storage → Cookies → https://www.pixiv.net, and copy the value of PHPSESSID.' }),
-    field('Session', pixivSession),
-    h('p', { class: 'hint', textContent: "It works like your password for pixiv: it's stored only in this app's settings file and sent only to pixiv. Logging out of pixiv in the browser ends the session, and you'll need to paste a new one." })
-  ]
-
-  const reddit = redditSettings(s.reddit.session)
-
-  const collect = (): Settings => ({
-    ...s,
-    ai: {
-      ...s.ai,
-      claudePath: claudePath.value.trim(),
-      apis: { ...s.ai.apis, ...Object.fromEntries(apis.map((x) => [x.id, x.value()])) }
-    },
-    image: {
-      ...s.image,
-      openai: { baseUrl: imageUrl.value.trim(), model: imageModel.value.trim(), apiKey: imageKey.value.trim() },
-      cloudflare: { accountId: cfAccount.value.trim(), apiToken: cfToken.value.trim() }
-    },
-    pixiv: { session: pixivSession.value.trim() },
-    reddit: { session: reddit.value() }
-  })
-
-  // About: the installed version and a button that looks for a newer release on GitHub (see RELEASE.md).
-  const version = h('p', { class: 'hint' })
-  api.app.version().then((v) => (version.textContent = `obsidian-clone ${v}`))
-  const updateResult = h('p', { class: 'hint' })
-  const updateButton = h('button', {
-    textContent: 'Check for updates',
-    onclick: async () => {
-      updateButton.disabled = true
-      updateResult.className = 'hint'
-      try {
-        if (pending) {
-          updateResult.textContent = `Downloading ${pending}…`
-          await api.app.installUpdate()
-          return
-        }
-        updateResult.textContent = 'Checking…'
-        pending = await api.app.checkUpdate()
-        updateResult.textContent = pending ? `Version ${pending} is available.` : 'You have the latest version.'
-        if (pending) updateButton.textContent = 'Update and restart'
-      } catch (e) {
-        updateResult.className = 'error'
-        updateResult.textContent = `Couldn't update: ${e}`
-      }
-      updateButton.disabled = false
-    }
-  })
-  let pending: string | null = null
-  const aboutPage = [version, ...(api.phone ? [] : [h('div', { class: 'row-input' }, updateButton, updateResult)])]
-
-  // A sidebar of pages; clicking one shows it in place of the others.
-  const aiHint = 'Choose which provider and model to use in the AI sidebar.'
-  const pages: [string, Node[], string?][] = [
-    ['AI Writing', [...(api.phone ? [] : [claude]), ...apis.map((x) => x.el)], aiHint],
-    ['AI Images', [pollinations, cloudflare, imageOpenai], 'Choose which provider to use when you generate an image.'],
-    ['pixiv', pixivPage],
-    ['Reddit', [reddit.el]],
-    ['Sync', syncPage(s)],
-    ['About', aboutPage]
-  ]
-  const views = pages.map(([, body, hint]) => h('div', { class: 'settings-page' }, ...(hint ? [h('p', { class: 'hint', textContent: hint })] : []), ...body))
-  const tabs = pages.map(([name], i) => h('button', { textContent: name, onclick: () => show(i) }))
-  const show = (i: number) => {
-    views.forEach((v, j) => (v.hidden = j !== i))
-    tabs.forEach((t, j) => t.classList.toggle('on', j === i))
-  }
-  show(0)
-
-  const dlg = modal(
-    'Settings',
-    [h('div', { class: 'settings-layout' }, h('nav', {}, ...tabs), ...views)],
-    [
-      h('button', { textContent: 'Cancel', onclick: () => dlg.close() }),
-      h('button', { class: 'primary', textContent: 'Save', onclick: async () => (await api.settings.set(collect()), dlg.close()) })
-    ],
-    () => window.dispatchEvent(new Event('settings-closed'))
-  )
-  dlg.box.classList.add('settings')
 }

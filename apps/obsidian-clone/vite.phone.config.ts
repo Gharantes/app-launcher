@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
 const root = resolve('src/phone')
@@ -48,8 +49,9 @@ export default defineConfig({
   root,
   clearScreen: false,
   define: { __VERSION__: JSON.stringify(version) },
-  plugins: [appPage, csp],
-  resolve: { alias },
+  plugins: [react(), appPage, csp],
+  // shared/ has no packages of its own.
+  resolve: { alias, dedupe: ['react', 'react-dom'] },
   worker: { format: 'es', plugins: () => [codec] },
   build: { outDir: resolve('dist-phone'), emptyOutDir: true, target: 'es2024', rolldownOptions: { input: [join(root, 'index.html'), join(root, 'app.html')] } }
 })

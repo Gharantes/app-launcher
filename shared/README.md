@@ -1,7 +1,9 @@
 # Shared settings pages
 
-Settings that look and work the same in several apps. Each app's Vite bundles them from here, so there is nothing to install, and a change reaches an app with its next release.
+React components for settings that look and work the same in several apps. Each app's Vite bundles them from here, so there is nothing to install, and a change reaches an app with its next release.
 
-- `reddit-settings.ts`: the Reddit session, in App Launcher and Obsidian Clone
+- `RedditSettings.tsx`: the Reddit session, in App Launcher and Obsidian Clone
 
-A component takes the saved value, and returns its element (`el`) and what reads the edited value (`value`). The app loads and saves it. Its styles are its own, but for the colors `--muted` and those of inputs, which come from the app.
+A component takes the `value` and calls `onChange` with each edit. The app loads it, trims it and saves it. Its styles are its own, but for the color `--muted` and the look of inputs, which come from the app.
+
+This folder has no packages of its own, so an app that uses it points React at its own copy: `resolve.dedupe` in its Vite config, and `paths` in its `tsconfig.json`.

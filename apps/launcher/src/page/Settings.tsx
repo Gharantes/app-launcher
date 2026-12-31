@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { redditSettings } from "../../../../shared/reddit-settings.ts";
+import { RedditSettings } from "../../../../shared/RedditSettings.tsx";
 import { errorText, invoke, type Message } from "./api.ts";
 import { changesOf, getAt, SECTIONS, type Field, type Saved } from "./fields.ts";
 
@@ -86,8 +86,7 @@ export function Settings({ hidden, settings }: { hidden: boolean; settings: Retu
             {section.fields.map((f, i) => {
               const props = { value: values[current][i], onChange: (value: Value) => edit(current, i, value) };
               const before = getAt(saved, f.path);
-              // The key draws it again when the saved value changes.
-              return f.component === "reddit" ? <RedditSettings key={`${i} ${before}`} {...props} /> : <FieldRow key={i} field={f} saved={before ?? f.initial} {...props} />;
+              return f.component === "reddit" ? <RedditSettings key={i} value={props.value ?? ""} onChange={props.onChange} /> : <FieldRow key={i} field={f} saved={before ?? f.initial} {...props} />;
             })}
           </section>
         )}
@@ -121,15 +120,4 @@ function FieldRow({ field: f, saved, value, onChange }: FieldProps & { field: Fi
       {f.link && <p className="hint">Get it at <a href={f.link} target="_blank">{f.link.replace("https://", "")}</a></p>}
     </div>
   );
-}
-
-/** The page shared with Obsidian Clone, which has no React yet. It keeps its own text while it's shown. */
-function RedditSettings({ value, onChange }: FieldProps) {
-  const host = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const page = redditSettings(value ?? "");
-    page.el.oninput = () => onChange(page.value());
-    host.current!.replaceChildren(page.el);
-  }, []);
-  return <div ref={host} />;
 }
