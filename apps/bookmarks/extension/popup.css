@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f7f9fa, #1e252e);
+  --raised: light-dark(#ffffff, #27303a);
+  --ink: light-dark(#1b2733, #e6ebf0);
+  --dim: light-dark(#566473, #9dabb9);
+  --line: light-dark(#d2d9e0, #35404c);
+  --crimson: light-dark(#ad2440, #e0566f);
+  font: 14px/1.4 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+* { box-sizing: border-box; }
+body { width: 320px; margin: 0; padding: 14px; }
+form { display: grid; gap: 11px; }
+form[hidden], #state:empty, #suggestions:empty { display: none; }
+p { margin: 0; }
+label { display: grid; gap: 3px; font-size: 12.5px; font-weight: 600; color: var(--dim); }
+input, select, textarea, button { font: inherit; font-size: 14px; font-weight: 400; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; background: var(--raised); padding: 5px 8px; }
+textarea { resize: none; }
+:focus-visible { outline: 2px solid light-dark(#2c56ad, #7299ea); outline-offset: 1px; }
+#state { font-weight: 600; }
+#suggestions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: -5px; }
+#suggestions button { padding: 1px 8px; font-size: 12.5px; cursor: pointer; }
+footer { display: flex; align-items: center; justify-content: space-between; }
+.favorite { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 400; color: var(--ink); }
+.favorite input { accent-color: var(--crimson); width: 16px; height: 16px; margin: 0; }
+footer button { padding: 6px 20px; font-weight: 600; color: light-dark(#fff, #1a0a0e); background: var(--crimson); border-color: transparent; cursor: pointer; }
+footer button:disabled { opacity: 0.5; }

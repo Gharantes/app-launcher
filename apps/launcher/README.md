@@ -5,6 +5,7 @@ Installs, updates, opens and configures my desktop apps from one place, on Windo
 - [Obsidian Clone](../obsidian-clone)
 - [Habit RPG](../habit-rpg)
 - [Mochi Clone](../mochi-clone)
+- [Bookmarks](../bookmarks)
 - [Collection](../collection), only on Windows for now
 - [SmartGit Clone](../smartgit-clone)
 
@@ -58,11 +59,13 @@ They are in `shared.json`, in `%APPDATA%\app-launcher` (`~/.config/app-launcher`
   "claude": { "via": "code", "path": "", "key": "" },              // via: "code" (subscription) or "api"
   "apis": { "groq": { "baseUrl": "", "model": "", "apiKey": "" } }, // by provider
   "cloudflare": { "accountId": "", "apiToken": "" },
+  "sync": { "address": "", "key": "", "device": "" },              // the sync service; connecting in one app sets it
   "civitai": { "apiKey": "" },                                     // only the launcher uses it
   "apps": {
     "obsidian-clone": { "installed": { "version": "", "path": "" }, "claudeModel": "" /* … */ },
     "habit-rpg": { "installed": { "version": "", "path": "" }, "claudeModel": "" /* … */ },
     "mochi-clone": { "installed": { "version": "", "path": "" } },
+    "bookmarks": { "installed": { "version": "", "path": "" } },
     "collection": { "installed": { "version": "", "path": "" } },
     "smartgit-clone": { "installed": { "version": "", "path": "" } }
   }

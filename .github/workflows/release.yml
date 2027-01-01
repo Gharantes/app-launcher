@@ -8,7 +8,7 @@ on:
       app:
         description: Folder in apps/
         type: choice
-        options: [collection, habit-rpg, launcher, mochi-clone, obsidian-clone, smartgit-clone]
+        options: [bookmarks, collection, habit-rpg, launcher, mochi-clone, obsidian-clone, smartgit-clone]
         required: true
       platforms:
         type: choice

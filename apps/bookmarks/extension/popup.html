@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Save to Bookmarks</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <form id="form" hidden>
+      <p id="state" role="status"></p>
+      <label>Title<textarea name="title" rows="2"></textarea></label>
+      <label>Collection<select name="collection"><option value="">Unsorted</option></select></label>
+      <label>Tags, separated by commas<input name="tags" autocomplete="off" /></label>
+      <div id="suggestions"></div>
+      <label>Note<textarea name="note" rows="2"></textarea></label>
+      <footer>
+        <label class="favorite"><input type="checkbox" name="favorite" />Favorite</label>
+        <button>Save</button>
+      </footer>
+    </form>
+    <p id="message" role="status">Loading…</p>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -10,6 +10,7 @@ export interface App {
 
 /** The apps with releases, by folder in apps/. The options of release.yml repeat the folders. */
 export const APPS: Record<string, App> = {
+  bookmarks: { name: 'Bookmarks', id: 'bookmarks', platforms: ['both', 'linux', 'windows'] },
   collection: { name: 'Collection', id: 'collection', platforms: ['windows'] },
   'habit-rpg': { name: 'Habit RPG', id: 'habit-rpg', platforms: ['both', 'linux', 'windows'] },
   // Both, as its release is GitHub's "Latest" and must have every installer.

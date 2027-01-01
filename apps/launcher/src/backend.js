@@ -16,6 +16,7 @@ export const APPS = [
   { id: "obsidian-clone", name: "Obsidian Clone", about: "Markdown notes and books" },
   { id: "habit-rpg", name: "Habit RPG", about: "Habit tracker and to-do list with RPG progression" },
   { id: "mochi-clone", name: "Mochi Clone", about: "Flashcards with spaced repetition" },
+  { id: "bookmarks", name: "Bookmarks", about: "Saves and organizes web pages, and syncs them between computers" },
   { id: "collection", name: "Collection", about: "Organizes your game collection, in Portuguese" },
   { id: "smartgit-clone", name: "SmartGit Clone", about: "Git client" },
 ];
