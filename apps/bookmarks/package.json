@@ -1,6 +1,6 @@
 {
   "name": "bookmarks",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Bookmark manager that syncs between computers",
   "main": "out/main/index.js",
